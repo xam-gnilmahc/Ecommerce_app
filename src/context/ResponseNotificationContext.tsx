@@ -1,4 +1,12 @@
-import React, { createContext, useState, ReactNode } from 'react';
+import React, {
+  createContext,
+  useState,
+  ReactNode,
+  useEffect,
+  useCallback,
+  useMemo,
+} from 'react';
+import NetInfo from '@react-native-community/netinfo';
 import {
   View,
   Text,
@@ -6,11 +14,10 @@ import {
   TouchableOpacity,
   Dimensions,
   Platform,
+  StatusBar,
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
-import LinearGradient from 'react-native-linear-gradient';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { BlurView } from '@react-native-community/blur';
 
 const { width } = Dimensions.get('window');
 
@@ -36,78 +43,75 @@ export const ResponseNotificationProvider = ({
   children: ReactNode;
 }) => {
   const [notification, setNotification] = useState<Notification | null>(null);
+  const [offline, setOffline] = useState(false);
 
-  const showResponse = (message: string, type: NotificationType = 'success') => {
-    setNotification({ message, type });
-    setTimeout(() => setNotification(null), 2500);
-  };
+  useEffect(() => {
+    const unsubscribe = NetInfo.addEventListener(state => {
+      setOffline(!state.isConnected || state.isInternetReachable === false);
+    });
+    NetInfo.fetch().then(state => {
+      setOffline(!state.isConnected || state.isInternetReachable === false);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const showResponse = useCallback(
+    (message: string, type: NotificationType = 'success') => {
+      // While offline, the OfflineBanner already tells the user. Suppress error
+      // toasts so they do not stack on top of the banner.
+      if (type === 'error' && offline) return;
+      if (message && message.toLowerCase().includes('no internet connection'))
+        return;
+      setNotification({ message, type });
+      setTimeout(() => setNotification(null), 3500);
+    },
+    [offline],
+  );
+
+  // A new object here on every render used to re-render every consumer
+  // (Login, Cart, Orders, ProductDetail, Checkout...) on each toast or
+  // NetInfo event. Memoizing keeps the value stable between those renders.
+  const value = useMemo(() => ({ showResponse }), [showResponse]);
+
+  const isSuccess = notification?.type === 'success';
 
   return (
-    <ResponseNotificationContext.Provider value={{ showResponse }}>
+    <ResponseNotificationContext.Provider value={value}>
       {children}
 
       {notification && (
         <Animatable.View
           animation="fadeInDown"
-          duration={400}
+          duration={300}
           easing="ease-out-cubic"
           style={styles.container}
+          accessibilityLiveRegion="polite"
         >
-          <LinearGradient
-            colors={
-              notification.type === 'success'
-                ? ['#D7F8E4', '#B2F0CC', '#7EE0A0']
-                : ['#FFE1E1', '#FFC1C1', '#FF9F9F']
-            }
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.toast}
+          <View
+            style={[
+              styles.toast,
+              isSuccess ? styles.toastSuccess : styles.toastError,
+            ]}
           >
-            {Platform.OS === 'ios' && (
-              <BlurView
-                style={StyleSheet.absoluteFill}
-                blurType="light"
-                blurAmount={20}
-              />
-            )}
+            <Ionicons
+              name={
+                isSuccess ? 'checkmark-circle-outline' : 'alert-circle-outline'
+              }
+              size={20}
+              color={isSuccess ? '#000000' : '#8B0000'}
+              style={styles.icon}
+            />
 
-            <View style={styles.messageContainer}>
-              <Ionicons
-                name={
-                  notification.type === 'success'
-                    ? 'checkmark-circle'
-                    : 'close-circle'
-                }
-                size={24}
-                color={notification.type === 'success' ? '#116C3D' : '#A30000'}
-                style={styles.icon}
-              />
-              <Text
-                style={[
-                  styles.toastText,
-                  {
-                    color:
-                      notification.type === 'success' ? '#0B3D23' : '#6E0000',
-                  },
-                ]}
-              >
-                {notification.message}
-              </Text>
-            </View>
+            <Text style={styles.toastText}>{notification.message}</Text>
 
             <TouchableOpacity
               onPress={() => setNotification(null)}
               style={styles.closeButton}
+              accessibilityLabel="Close message"
             >
-              <Ionicons
-                name="close"
-                size={20}
-                color={
-                  notification.type === 'success' ? '#0B3D23' : '#6E0000'
-                }
-              />
+              <Ionicons name="close" size={18} color="#000000" />
             </TouchableOpacity>
-          </LinearGradient>
+          </View>
         </Animatable.View>
       )}
     </ResponseNotificationContext.Provider>
@@ -117,43 +121,38 @@ export const ResponseNotificationProvider = ({
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    top: Platform.OS === 'ios' ? 60 : 20,
-    left: 0,
-    right: 0,
+    top: Platform.OS === 'ios' ? 56 : (StatusBar.currentHeight || 20) + 8,
+    left: 16,
+    right: 16,
     zIndex: 9999,
     alignItems: 'center',
   },
+  toastSuccess: { borderColor: '#000000' },
+  toastError: { borderColor: '#8B0000' },
   toast: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: width * 0.9,
+    alignItems: 'flex-start',
+    width: Math.min(width - 32, 480),
     paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 18,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 6,
-    elevation: 6,
-    backgroundColor: 'rgba(255,255,255,0.25)',
-  },
-  messageContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
+    paddingHorizontal: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    backgroundColor: '#FFFFFF',
   },
   toastText: {
-    fontSize: 16,
-    fontWeight: '600',
-    flexShrink: 1,
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '400',
+    color: '#000000',
+    marginTop: 1,
   },
   icon: {
     marginRight: 10,
+    marginTop: 1,
   },
   closeButton: {
     marginLeft: 10,
-    padding: 5,
+    padding: 2,
   },
 });

@@ -8,10 +8,15 @@ export type Address = {
 
 export type OrderData = {
   email: string;
+  name?: string;
   address: Address;
   amount: number;
   payment_status: string;
   shipping_method?: any;
+  // Set for wallet payments: the confirmed Stripe PaymentIntent.
+  token?: string;
+  token_type?: 'payment_intent';
+  wallet?: 'google_pay' | 'link';
 };
 
 export type StripeData = {
