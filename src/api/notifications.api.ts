@@ -1,0 +1,25 @@
+import { apiClient } from './apiClient';
+
+export type NotificationRow = {
+  id: number;
+  message: string;
+  order_id: number;
+  type: number;
+  created_at: string;
+  read?: boolean;
+};
+
+export const notificationsApi = {
+  list: (userId: string, from = 0, to = 59) => {
+    if (!userId) return Promise.resolve<NotificationRow[]>([]);
+    return apiClient.get<NotificationRow[]>('/rest/v1/notifications', {
+      query: {
+        select: '*',
+        user_id: `eq.${userId}`,
+        order: 'id.desc',
+        limit: to - from + 1,
+        offset: from,
+      },
+    });
+  },
+};

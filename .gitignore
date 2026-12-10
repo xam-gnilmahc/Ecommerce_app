@@ -73,3 +73,15 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Local tooling and caches (not part of the app build)
+scripts/
+e2e/
+__tests__/
+.pytest_cache/
+pytest/
+test/
+tests/
+bundle/
+*.log
+freebuff/
