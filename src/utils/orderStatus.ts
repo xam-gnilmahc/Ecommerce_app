@@ -29,6 +29,24 @@ export const statusSlug = (status?: string) =>
     .toLowerCase()
     .replace(/\s+/g, '-');
 
+// Lifecycle order, so status chips on the Orders screen read left to right
+// the way an order actually moves (Pending → … → Delivered / Cancelled).
+export const STATUS_ORDER = [
+  'pending',
+  'confirmed',
+  'packed',
+  'shipped',
+  'shippedout',
+  'outfordelivery',
+  'delivered',
+  'cancelled',
+];
+
+export const statusRank = (slug: string) => {
+  const index = STATUS_ORDER.indexOf(slug);
+  return index === -1 ? STATUS_ORDER.length : index;
+};
+
 export const statusColor = (slug: string) => STATUS_COLOR[slug] || BRAND.ink;
 
 export const statusBg = (slug: string) => STATUS_BG[slug] || '#F2F2F2';

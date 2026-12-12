@@ -4,6 +4,8 @@ import {
   WEB_CLIENT_ID,
   STRIPE_PUBLISHABLE_KEY,
   PAYMENT_INTENT_URL,
+  PUSHER_APP_KEY,
+  PUSHER_CLUSTER,
 } from '@env';
 
 const setting = {

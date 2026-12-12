@@ -39,25 +39,9 @@ export const authApi = {
     return { error: error?.message ?? null };
   },
 
-  refreshSession: async () => {
-    const { data, error } = await supabase.auth.refreshSession();
-    return { session: data?.session ?? null, error: error?.message ?? null };
-  },
-
   resetPassword: async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email);
     return { error: error?.message ?? null };
   },
 
-  onAuthStateChange: (
-    callback: (event: string, token: string | null) => void,
-  ) => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
-      callback(event, session?.access_token ?? null);
-    });
-    return () => data.subscription.unsubscribe();
-  },
-
-  startAutoRefresh: () => supabase.auth.startAutoRefresh(),
-  stopAutoRefresh: () => supabase.auth.stopAutoRefresh(),
 };

@@ -13,7 +13,9 @@ export const supabase = createClient(
     auth: {
       storage: AsyncStorage,
       persistSession: true,
-      autoRefreshToken: true,
+      // No token refresh. The access token has a long life in Supabase.
+      // When it ends, the user signs in again.
+      autoRefreshToken: false,
       detectSessionInUrl: false,
     },
     global: {
