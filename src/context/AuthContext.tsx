@@ -1,368 +1,279 @@
-// src/context/AuthContext.tsx
-import React, { createContext, useEffect, useState, useMemo, ReactNode } from 'react';
-import { supabase } from '../utils/supbase';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import jwt_decode from "jwt-decode";
-import { sendOrderEmail } from '../service/emailService';
+// This file keeps track of who is signed in.
+// Products, the cart and orders do not live here. Those live in TanStack Query.
+//
+// A sign in can start in three places:
+//   1. Email and password  -> authApi.signIn
+//   2. Google              -> authApi.signInWithIdToken
+//   3. Opening the app     -> authApi.getSession reads the saved session
+// Making a new account does not sign the user in. They sign in after.
+//
+// There is no token refresh. The access token has a long life, set in
+// Supabase. When it ends, the user signs in again.
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  ReactNode,
+} from 'react';
+import jwt_decode from 'jwt-decode';
+import { authApi } from '../api/auth.api';
+import { usersApi } from '../api/users.api';
+import { setAccessToken, setOnUnauthorized } from '../api/tokenStore';
+import { queryClient } from '../queries/queryClient';
 import { User, DecodedToken } from '../types/auth';
-import { Product } from '../types/product';
-import { CartItem } from '../types/cart';
-import { OrderData, StripeData } from '../types/order';
 
-// Define the shape of the AuthContext
+export type AuthResult = { error: string | null };
+
+// The only part of a Supabase session this file needs.
+type SessionResult = {
+  session: { access_token?: string } | null;
+  error: string | null;
+};
+
 export type AuthContextType = {
   user: User | null;
   loading: boolean;
-  setUser: React.Dispatch<React.SetStateAction<User | null>>;
-  fetchProducts: (brand?: string, from?: number, to?: number) => Promise<Product[]>;
-  fetchProductDetail: (id: number) => Promise<Product & { product_images?: any[] }>;
-  fetchCart: () => Promise<CartItem[]>;
-  addToCart: (productId: number) => Promise<{ success: boolean; message: string }>;
-  addToCartQuantity: (productId: number, quantityChange: number) => Promise<{ success: boolean; message: string }>;
-  deleteFromCart: (cartId: number) => Promise<{ success: boolean; message: string }>;
-  fetchNotifications: (from?: number, to?: number) => Promise<any[]>;
-  placeOrder: (orderData: OrderData, stripeData: StripeData) => Promise<number | { success: false; message: string }>;
-  searchProducts: (query?: string, from?: number, to?: number) => Promise<any[]>;
+  isLoadingSession: boolean;
+  isAuthenticated: boolean;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  signUp: (
+    name: string,
+    email: string,
+    password: string,
+  ) => Promise<AuthResult>;
+  loginWithGoogleIdToken: (idToken: string) => Promise<AuthResult>;
+  requestPasswordReset: (email: string) => Promise<AuthResult>;
+  logout: () => Promise<void>;
+  restoreSession: () => Promise<void>;
 };
 
-// Create the AuthContext with default values
 export const AuthContext = createContext<AuthContextType>({
   user: null,
   loading: true,
-  setUser: () => { },
-  fetchProducts: async () => [],
-  fetchProductDetail: async () => ({} as any),
-  fetchCart: async () => [],
-  addToCart: async () => ({ success: false, message: "Not implemented" }),
-  addToCartQuantity: async () => ({ success: false, message: "Not implemented" }),
-  deleteFromCart: async () => ({ success: false, message: "Not implemented" }),
-  fetchNotifications: async () => [],
-  placeOrder: async () => ({ success: false, message: "Not implemented" }),
-  searchProducts: async () => [],
+  isLoadingSession: true,
+  isAuthenticated: false,
+  login: async () => ({ error: 'Not implemented' }),
+  signUp: async () => ({ error: 'Not implemented' }),
+  loginWithGoogleIdToken: async () => ({ error: 'Not implemented' }),
+  requestPasswordReset: async () => ({ error: 'Not implemented' }),
+  logout: async () => {},
+  restoreSession: async () => {},
 });
 
-// AuthProvider component to wrap the app and provide AuthContext values
+// Any screen can ask "who is signed in?" with this.
+export const useAuth = () => useContext(AuthContext);
+
+// Read the details inside a login token. If the token is broken, return
+// nothing instead of crashing.
+const decode = (token: string): DecodedToken | null => {
+  try {
+    return jwt_decode<DecodedToken>(token);
+  } catch {
+    return null;
+  }
+};
+
+// Build the simple user object we show on screen, from the token.
+const userFromToken = (decoded: DecodedToken): User => ({
+  id: decoded.sub,
+  email: decoded.email,
+  name: decoded.user_metadata?.full_name || '',
+  profile: decoded.user_metadata?.avatar_url || '',
+});
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-
-  // State to hold user and loading status
+  // The signed-in user. Empty means "not signed in".
   const [user, setUser] = useState<User | null>(null);
+  // True while the app checks for a saved session. The splash stays up then.
   const [loading, setLoading] = useState(true);
-
-  // Verify JWT token
-  const verifyToken = (token: string): DecodedToken | null => {
-    try {
-      return jwt_decode<DecodedToken>(token);
-    } catch (err) {
-      console.error("Token verification failed:", err);
-      return null;
-    }
-  };
-
-  // Handle token and user session
-  const handleToken = async (token: string | null) => {
-    if (!token) return await AsyncStorage.removeItem('accessToken'), setUser(null);
-
-    const decoded = verifyToken(token);
-    if (!decoded) return await AsyncStorage.removeItem('accessToken'), setUser(null);
-
-    await AsyncStorage.setItem('accessToken', token);
-
-    const { data: existingUser, error: selectError } = await supabase
-      .from('users')
-      .select('*')
-      .eq('email', decoded.email)
-      .single();
-
-    if (selectError && selectError.code !== 'PGRST116') return setUser(null);
-
-    const finalUser =
-      existingUser ??
-      (await supabase
-        .from('users')
-        .insert({
-          id: decoded.sub,
-          email: decoded.email,
-          name: decoded.user_metadata?.full_name || '',
-          profile: decoded.user_metadata?.avatar_url || '',
-        })
-        .select()
-        .single()
-        .then(res => {
-          if (res.error) return null;
-          return res.data;
-      }));
-
-    setUser(finalUser || null);
-  };
-
-  // Initialize AuthProvider
-  useEffect(() => {
-    const init = async () => {
-      setLoading(true);
-    
-      const token = await AsyncStorage.getItem('accessToken') 
-        ?? (await supabase.auth.getSession()).data?.session?.access_token;
-
-      await handleToken(token || null);
-      setLoading(false);
-    };
-
-    init();
-
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (event === 'SIGNED_IN' && session?.access_token) await handleToken(session.access_token);
-      else if (event === 'SIGNED_OUT') await handleToken(null);
-    });
-
-    return () => subscription.subscription.unsubscribe();
+  // The id of the current user. We compare it to catch a real user change.
+  const userIdRef = useRef<string | null>(null);
+  // Wipe everything a user could see, so the next person starts clean.
+  const clearSession = useCallback(() => {
+    setAccessToken(null);
+    setUser(null);
+    userIdRef.current = null;
+    queryClient.clear();
   }, []);
 
-  // Fetch Products
-  const fetchProducts = async (brand?: string, from = 0, to = 20): Promise<Product[]> => {
-    let query = supabase.from('products').select('*').eq('is_active', true).order('id', { ascending: true });
-    if (brand) query = query.in('brand', [brand]);
+  // The API client runs outside React, so it cannot sign anyone out itself.
+  // When the server answers 401 (token no longer valid), it calls back here
+  // and the session is cleared — RootNavigator then shows the login screen.
+  useEffect(() => {
+    setOnUnauthorized(() => clearSession());
+    return () => setOnUnauthorized(null);
+  }, [clearSession]);
 
-    const { data, error } = await query.range(from, to);
-    if (error) return [];
-    return data ?? [];
-  };
-
-  // Search Products
-  const searchProducts = async (query?: string, from = 0, to = 20): Promise<any[]> => {
-    if (!query) return [];
-
-    const { data, error } = await supabase
-      .from('products')
-      .select('*')
-      .or(
-        `name.ilike.%${query}%,brand.ilike.%${query}%,type.ilike.%${query}%,description.ilike.%${query}%`
-      )
-      .eq('is_active', true)
-      .range(from, to)
-      .order('id', { ascending: true });
-
-    if (error) return [];
-
-    return data ?? [];
-  };
-
-  // Product Details
-  const fetchProductDetail = async (id: number): Promise<Product & { product_images?: any[] }> => {
-    const { data, error } = await supabase
-      .from('products')
-      .select(`
-        *,
-        product_images:product_images (
-          id,
-          image_url,
-          product_id
-        )
-      `)
-      .eq('id', id)
-      .single();
-    if (error) throw error;
-    return data!;
-  };
-
-  // Fetch Cart Items
-  const fetchCart = async (): Promise<CartItem[]> => {
-    if (!user) return [];
-    const { data, error } = await supabase
-      .from('cart')
-      .select(`
-        *,
-        products:product_id (
-          id,
-          name,
-          banner_url,
-          amount,
-          description,
-          rating
-        )
-      `)
-      .eq('user_id', user.id)
-      .order('id', { ascending: false });
-    if (error) return [];
-    return data ?? [];
-  };
-
-  // Add to Cart
-  const addToCart = async (productId: number): Promise<{ success: boolean; message: string }> => {
-    if (!user) return { success: false, message: "User not logged in" };
-
-    const { data: existingItem, error: selectError } = await supabase
-      .from('cart')
-      .select('id, quantity')
-      .eq('user_id', user.id)
-      .eq('product_id', productId)
-      .single();
-
-    if (selectError && selectError.code !== 'PGRST116') return { success: false, message: selectError.message };
-
-    if (!existingItem) {
-      const { data: productData, error: productError } = await supabase
-        .from('products')
-        .select('amount')
-        .eq('id', productId)
-        .single();
-      if (productError) return { success: false, message: productError.message };
-
-      const { error: insertError } = await supabase.from('cart').insert({
-        product_id: productId,
-        user_id: user.id,
-        amount: productData?.amount ?? 0,
-        quantity: 1,
-      });
-      if (insertError) return { success: false, message: insertError.message };
-      return { success: true, message: "Product added to cart" };
-    } else {
-      const { error: updateError } = await supabase
-        .from('cart')
-        .update({ quantity: existingItem.quantity + 1 })
-        .eq('id', existingItem.id);
-      if (updateError) return { success: false, message: updateError.message };
-      return { success: true, message: "Cart quantity updated" };
-    }
-  };
-
-  // Adjust Cart Quantity
-  const addToCartQuantity = async (productId: number, quantityChange: number) => {
-    if (!user) return { success: false, message: "User not logged in" };
-    const { data: existingItem, error: selectError } = await supabase
-      .from('cart')
-      .select('id, quantity')
-      .eq('user_id', user.id)
-      .eq('product_id', productId)
-      .single();
-    if (selectError && selectError.code !== 'PGRST116') return { success: false, message: selectError.message };
-    if (!existingItem) return { success: false, message: "Item not found in cart" };
-
-    const newQuantity = existingItem.quantity + quantityChange;
-    if (newQuantity < 1) return { success: false, message: "Quantity cannot be less than 1" };
-
-    const { error: updateError } = await supabase.from('cart').update({ quantity: newQuantity }).eq('id', existingItem.id);
-    if (updateError) return { success: false, message: updateError.message };
-    return { success: true, message: "Cart updated" };
-  };
-
-  // Delete from Cart
-  const deleteFromCart = async (cartId: number) => {
-    if (!user) return { success: false, message: "User not logged in" };
-    const { error } = await supabase.from('cart').delete().eq('id', cartId);
-    if (error) return { success: false, message: error.message };
-    return { success: true, message: "Item removed from cart" };
-  };
-
-  // Fetch Notifications
-  const fetchNotifications = async (from = 0, to = 20) => {
-    if (!user) return [];
-    const { data, error } = await supabase
-      .from('notifications')
-      .select('*')
-      .eq('user_id', user.id)
-      .order('id', { ascending: false })
-      .range(from, to);
-    if (error) return [];
-    return data ?? [];
-  };
-
-  // Remove items from cart after order placement
-  const removeFromCartAfterOrder = async () => {
-    if (!user) return;
-    await supabase.from('cart').delete().eq('user_id', user.id);
-  };
-
-  // Place Order
-  const placeOrder = async (orderData: OrderData, stripeData: StripeData): Promise<number | { success: false; message: string }> => {
-    if (!user) return { success: false, message: "User not logged in or cart empty" };
-
-    const cart = await fetchCart();
-    if (!cart.length) return { success: false, message: "Cart is empty" };
-
+  // Read the user's profile row in the background. If it is missing, make one.
+  // If this fails (no internet, or the database says no), keep the simple
+  // user we built from the token. The app still works.
+  const syncProfile = useCallback(async (decoded: DecodedToken) => {
     try {
-      const deliveryDate = new Date();
-      deliveryDate.setDate(deliveryDate.getDate() + (orderData.shipping_method === 'free' ? Math.floor(Math.random() * 17 + 7) : Math.floor(Math.random() * 3 + 1)));
+      const existing = await usersApi.findByEmail(decoded.email);
+      if (existing) {
+        setUser(existing);
+        return;
+      }
+      const created = await usersApi.create({
+        id: decoded.sub,
+        email: decoded.email,
+        name: decoded.user_metadata?.full_name || '',
+        profile: decoded.user_metadata?.avatar_url || '',
+      });
+      if (created) setUser(created);
+    } catch {
+      // Keep the user we already have.
+    }
+  }, []);
 
-      const generateTrackingCode = (): string => {
-        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        return `ORD-${Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('')}`;
-      };
-
-      let trackingCode: string;
-      while (true) {
-        trackingCode = generateTrackingCode();
-        const { data: existing } = await supabase.from('orders').select('id').eq('tracking_number', trackingCode).limit(1);
-        if (!existing?.length) break;
+  // Turn a token into the current session: keep the token, show the user,
+  // and then load the full profile.
+  const applySession = useCallback(
+    (token: string | null) => {
+      const decoded = token ? decode(token) : null;
+      if (!token || !decoded) {
+        clearSession();
+        return;
       }
 
-      const { data: newOrder, error: orderError } = await supabase.from('orders').insert({
-        user_id: user.id,
-        status: orderData.payment_status === 'success' ? 'Confirmed' : 'Pending',
-        created_at: new Date(),
-        total_amount: orderData.amount,
-        shipping_address: orderData.address,
-        payment_status: orderData.payment_status,
-        order_date: deliveryDate.toISOString(),
-        tracking_number: trackingCode,
-        shipping_method: orderData.shipping_method,
-      }).select().single();
-      if (orderError) throw orderError;
+      setAccessToken(token);
 
-      const orderItems = cart.map(item => ({
-        order_id: newOrder.id,
-        product_id: item.product_id,
-        quantity: item.quantity,
-        price_each: item.amount,
-      }));
+      // If a different person signs in, do not show the last person's data.
+      if (userIdRef.current && userIdRef.current !== decoded.sub) {
+        queryClient.clear();
+      }
+      userIdRef.current = decoded.sub;
 
-      await supabase.from('order_items').insert(orderItems);
-
-      await supabase.from('orderpayments_logs').insert({
-        order_id: newOrder.id,
-        stripe_payment_id: stripeData.transactionId,
-        charge_id: stripeData.chargeId,
-        status: stripeData.message,
-        amount: orderData.amount,
-        currency: 'USD',
-        response_data: stripeData,
-      });
-
-      sendOrderEmail(user.name, orderData.email, cart, orderData.address, orderData.amount, newOrder.id, deliveryDate.toISOString());
-      await supabase.from('notifications').insert({
-        user_id: user.id,
-        order_id: newOrder.id,
-        message: `✨Your order #${newOrder.id} has been placed successfully!`,
-        read: false,
-        type: 0,
-      });
-
-      await removeFromCartAfterOrder();
-      return newOrder.id;
-    } catch (err: any) {
-      throw err;
-    }
-  };
-  
-  // Memoize context values to optimize performance
-  const value = useMemo(() => ({
-    user,
-    loading,
-    setUser,
-    fetchProducts,
-    fetchProductDetail,
-    fetchCart,
-    addToCart,
-    addToCartQuantity,
-    deleteFromCart,
-    fetchNotifications,
-    placeOrder,
-    searchProducts,
-  }), [user, loading]);
-
-  // Provide context values to children components
-  return (
-    <AuthContext.Provider value={value}>
-      {children}
-    </AuthContext.Provider>
+      setUser(userFromToken(decoded));
+      syncProfile(decoded);
+    },
+    [clearSession, syncProfile],
   );
+
+  // Read the session saved on the phone, and make it the current session.
+  const restoreSession = useCallback(async () => {
+    setLoading(true);
+    try {
+      const { session } = await authApi.getSession();
+      applySession(session?.access_token ?? null);
+    } catch {
+      clearSession();
+    } finally {
+      setLoading(false);
+    }
+  }, [applySession, clearSession]);
+
+  // First thing the app does: look for a saved session.
+  // This is why a signed-in user stays signed in after they close the app.
+  // It runs one time only, not on every screen change.
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
+
+  // One shared path for email login and Google login.
+  // Both get a session the same way, so we write the steps once.
+  const runAuthCall = useCallback(
+    async (call: () => Promise<SessionResult>, fallback: string) => {
+      try {
+        const { session, error } = await call();
+        if (error) return { error };
+        if (session?.access_token) applySession(session.access_token);
+        return { error: null };
+      } catch (error: any) {
+        // No internet is a real message for the user, so keep it.
+        if (error?.isOffline) return { error: error.message };
+        return { error: fallback };
+      }
+    },
+    [applySession],
+  );
+
+  // Sign in with email and password.
+  const login = useCallback(
+    (email: string, password: string) =>
+      runAuthCall(
+        () => authApi.signIn(email, password),
+        'Something went wrong during login',
+      ),
+    [runAuthCall],
+  );
+
+  // Sign in with Google. The app gets an id token, and we give it to the
+  // login service to start the session.
+  const loginWithGoogleIdToken = useCallback(
+    (idToken: string) =>
+      runAuthCall(
+        () => authApi.signInWithIdToken(idToken),
+        'Something went wrong',
+      ),
+    [runAuthCall],
+  );
+
+  // Make a new account. This does not sign the user in. They sign in after.
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      try {
+        const { error } = await authApi.signUp(name, email, password);
+        return { error };
+      } catch (error: any) {
+        if (error?.isOffline) return { error: error.message };
+        return { error: 'Something went wrong. Try again.' };
+      }
+    },
+    [],
+  );
+
+  // Send a reset link, but only when the email belongs to an account.
+  const requestPasswordReset = useCallback(async (email: string) => {
+    try {
+      const account = await usersApi.findByEmailId(email);
+      if (!account) return { error: 'No account found with that email.' };
+      const { error } = await authApi.resetPassword(email);
+      return { error };
+    } catch (error: any) {
+      if (error?.isOffline) return { error: error.message };
+      return { error: 'Could not send the reset email. Try again.' };
+    }
+  }, []);
+
+  // Sign out in the login service. Whatever happens, clean the phone too.
+  const logout = useCallback(async () => {
+    try {
+      await authApi.signOut();
+    } finally {
+      clearSession();
+    }
+  }, [clearSession]);
+
+  // Everything a screen can use through useAuth().
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      isLoadingSession: loading,
+      isAuthenticated: !!user,
+      login,
+      signUp,
+      loginWithGoogleIdToken,
+      requestPasswordReset,
+      logout,
+      restoreSession,
+    }),
+    [
+      user,
+      loading,
+      login,
+      signUp,
+      loginWithGoogleIdToken,
+      requestPasswordReset,
+      logout,
+      restoreSession,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
