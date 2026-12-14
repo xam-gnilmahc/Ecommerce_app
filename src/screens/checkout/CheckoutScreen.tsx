@@ -9,9 +9,13 @@ import {
   Modal,
   TextInput,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
 import { usePlaceOrder } from '../../queries/useOrderQueries';
 import { useAuth } from '../../context/AuthContext';
@@ -22,7 +26,7 @@ import {
 } from '../../features/expressCheckout';
 import { getImageUrl } from '../../utils/imageUrl';
 import { formatCurrency, pluralizeItems } from '../../utils/format';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, SHADOWS } from '../../theme';
 import {
   AppButton,
   AppHeader,
@@ -70,6 +74,7 @@ const toCount = (value: unknown): number => {
 const Checkout = () => {
   const route = useRoute<CheckoutRouteProp>();
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
   const { showResponse } = useContext(ResponseNotificationContext);
   const { user } = useAuth();
   const placeOrder = usePlaceOrder();
@@ -341,12 +346,16 @@ const Checkout = () => {
 
   const summaryItems = showAllItems ? cart : cart.slice(0, 3);
   const isEmptyCart = cart.length === 0;
+  // The pay button lives in the fixed footer, so it only shows once there is
+  // something to charge and the address data (and totals) are loaded.
+  const showPayment = !isEmptyCart && !loadingAddresses;
 
   return (
     <ScreenWrapper>
       <AppHeader title="Checkout" />
 
       <ScrollView
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
@@ -581,17 +590,6 @@ const Checkout = () => {
               </>
             )}
 
-            {/* Payment */}
-            <Text style={styles.sectionTitle}>Payment</Text>
-            <ExpressCheckout
-              amountCents={Math.round(total * 100)}
-              lineItems={lineItems}
-              disabled={payBlocked}
-              disabledReason={payReason}
-              email={user?.email ?? undefined}
-              onAuthorized={handleAuthorized}
-            />
-
             {pendingAuth && (
               <View style={styles.noticeCard}>
                 <View style={styles.noticeHead}>
@@ -622,24 +620,76 @@ const Checkout = () => {
         )}
       </ScrollView>
 
-      {/* Add/Edit address modal */}
+      {/* Fixed pay bar: always visible, no scrolling to reach it. */}
+      {showPayment && (
+        <View style={styles.footer}>
+          <View
+            style={[
+              styles.footerInner,
+              { paddingBottom: Math.max(insets.bottom, 16) },
+            ]}
+          >
+            <ExpressCheckout
+              amountCents={Math.round(total * 100)}
+              lineItems={lineItems}
+              disabled={payBlocked}
+              disabledReason={payReason}
+              email={user?.email ?? undefined}
+              onAuthorized={handleAuthorized}
+            />
+          </View>
+        </View>
+      )}
+
+      {/* Add/Edit address — bottom sheet, same presentation as the Home filter */}
       <Modal
         visible={showForm}
         animationType="slide"
         transparent
         onRequestClose={() => setShowForm(false)}
       >
-        <View style={styles.modalOverlay}>
-          <ScrollView
-            contentContainerStyle={styles.modalScroll}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
+        <KeyboardAvoidingView
+          style={styles.kav}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Pressable
+            style={styles.backdrop}
+            onPress={() => setShowForm(false)}
+          />
+          <View
+            style={[
+              styles.sheet,
+              { paddingBottom: Math.max(insets.bottom, 16) },
+            ]}
           >
-            <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>
-                {editing ? 'Edit address' : 'Add address'}
-              </Text>
+            <View style={styles.grabber} />
+            <View style={styles.sheetHeader}>
+              <View style={styles.sheetHeaderText}>
+                <Text style={styles.sheetTitle}>
+                  {editing ? 'Edit address' : 'Add address'}
+                </Text>
+                <Text style={styles.sheetSubtitle}>
+                  {editing
+                    ? 'Update where this order ships.'
+                    : 'Where should we deliver your order?'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.closeBtn}
+                onPress={() => setShowForm(false)}
+                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                accessibilityRole="button"
+                accessibilityLabel="Close"
+              >
+                <Ionicons name="close" size={18} color={BRAND.ink} />
+              </TouchableOpacity>
+            </View>
 
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.sheetBody}
+              keyboardShouldPersistTaps="handled"
+            >
               <View style={styles.labelRow}>
                 {LABELS.map(label => (
                   <TouchableOpacity
@@ -713,28 +763,29 @@ const Checkout = () => {
                 keyboardType="numbers-and-punctuation"
               />
 
-              <View style={styles.modalActions}>
-                <AppButton
-                  label="Cancel"
-                  variant="secondary"
-                  height={44}
-                  fullWidth={false}
-                  onPress={() => setShowForm(false)}
-                  style={styles.modalBtn}
-                />
-                <AppButton
-                  label={savingAddress ? 'Saving…' : 'Save'}
-                  height={44}
-                  fullWidth={false}
-                  onPress={saveForm}
-                  loading={savingAddress}
-                  disabled={savingAddress}
-                  style={styles.modalBtn}
-                />
-              </View>
+            </ScrollView>
+
+            <View style={styles.sheetFooter}>
+              <AppButton
+                label="Cancel"
+                variant="secondary"
+                height={44}
+                fullWidth={false}
+                onPress={() => setShowForm(false)}
+                style={styles.sheetCancelBtn}
+              />
+              <AppButton
+                label={savingAddress ? 'Saving…' : 'Save'}
+                height={44}
+                fullWidth={false}
+                onPress={saveForm}
+                loading={savingAddress}
+                disabled={savingAddress}
+                style={styles.sheetSaveBtn}
+              />
             </View>
-          </ScrollView>
-        </View>
+          </View>
+        </KeyboardAvoidingView>
       </Modal>
     </ScreenWrapper>
   );
@@ -750,6 +801,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 48,
+  },
+  scroll: { flex: 1 },
+  footer: {
+    width: '100%',
+    backgroundColor: BRAND.background,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: BRAND.border,
+    paddingTop: 12,
+  },
+  footerInner: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingHorizontal: 20,
   },
   emptyContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 0 },
   sectionTitle: {
@@ -966,31 +1031,59 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  modalOverlay: {
+  kav: { flex: 1 },
+  backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(0,0,0,0.32)',
   },
-  modalScroll: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: 16,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 480,
-    alignSelf: 'center',
+  sheet: {
     backgroundColor: BRAND.background,
+    maxHeight: '76%',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    overflow: 'hidden',
+    ...SHADOWS.sheet,
+  },
+  grabber: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: BRAND.border,
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: BRAND.border,
+  },
+  sheetHeaderText: { flex: 1, paddingRight: 12 },
+  sheetTitle: {
+    fontSize: BRAND_TEXT.md,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: BRAND.ink,
+  },
+  sheetSubtitle: {
+    marginTop: 4,
+    fontSize: BRAND_TEXT.xs,
+    color: BRAND.muted,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
     borderRadius: 16,
     borderWidth: 1,
     borderColor: BRAND.border,
-    padding: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  modalTitle: {
-    fontSize: BRAND_TEXT.lg,
-    fontWeight: '500',
-    color: BRAND.ink,
-    marginBottom: 14,
-  },
+  sheetBody: { paddingTop: 18, paddingBottom: 4 },
   labelRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1026,12 +1119,15 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.surface,
     marginBottom: 10,
   },
-  modalActions: {
+  sheetFooter: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'flex-end',
-    gap: 12,
-    marginTop: 10,
+    marginTop: 4,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: BRAND.border,
+    gap: 10,
   },
-  modalBtn: { paddingHorizontal: 22 },
+  sheetCancelBtn: { paddingHorizontal: 22 },
+  sheetSaveBtn: { flex: 1 },
 });

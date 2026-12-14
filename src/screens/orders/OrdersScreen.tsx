@@ -1,17 +1,21 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Image,
+  Modal,
+  Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOrders } from '../../queries/useOrderQueries';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, SHADOWS } from '../../theme';
 import { OrderListSkeleton } from '../../components/common/Skeletons';
 import { EmptyState, ScreenWrapper } from '../../components/common';
 import { OrderStatusBadge, PriceTag } from '../../components/domain';
@@ -19,15 +23,87 @@ import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRefreshOnFocus } from '../../hooks/useRefreshOnFocus';
 import { formatDate, pluralizeItems } from '../../utils/format';
 import { getImageUrl } from '../../utils/imageUrl';
+import { statusRank, statusSlug } from '../../utils/orderStatus';
 
 const keyExtractor = (item: any) => String(item.id);
 
+type StatusChip = { slug: string; label: string; count: number };
+type SheetOption = { slug: string | null; label: string; count: number };
+
 const OrdersScreen = () => {
   const navigation = useNavigation<any>();
+  const insets = useSafeAreaInsets();
 
   const { data, isPending, refetch } = useOrders();
-  const orders = data ?? [];
+  const orders = useMemo(() => data ?? [], [data]);
   const loading = isPending && !data;
+
+  // Applied filter (null = All) and the sheet's uncommitted selection, so a
+  // stray tap never changes the list before "Apply" — same as Home.
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [draftStatus, setDraftStatus] = useState<string | null>(null);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const listRef = useRef<FlatList<any>>(null);
+
+  // Only statuses that actually exist in the list are offered, so nothing
+  // selectable ever comes back empty.
+  const chips = useMemo<StatusChip[]>(() => {
+    const bySlug = new Map<string, StatusChip>();
+    for (const order of orders) {
+      const slug = statusSlug(order.status);
+      const found = bySlug.get(slug);
+      if (found) {
+        found.count += 1;
+      } else {
+        bySlug.set(slug, {
+          slug,
+          label: String(order.status || 'Unknown'),
+          count: 1,
+        });
+      }
+    }
+    return [...bySlug.values()].sort(
+      (a, b) => statusRank(a.slug) - statusRank(b.slug),
+    );
+  }, [orders]);
+
+  const sheetOptions = useMemo<SheetOption[]>(
+    () => [{ slug: null, label: 'All', count: orders.length }, ...chips],
+    [chips, orders.length],
+  );
+
+  const filteredOrders = useMemo(
+    () =>
+      statusFilter
+        ? orders.filter(order => statusSlug(order.status) === statusFilter)
+        : orders,
+    [orders, statusFilter],
+  );
+
+  const hasFilter = statusFilter !== null;
+  const draftLabel =
+    sheetOptions.find(option => option.slug === draftStatus)?.label ?? 'All';
+
+  const openFilters = () => {
+    setDraftStatus(statusFilter);
+    setFilterOpen(true);
+  };
+
+  const applyFilter = () => {
+    setStatusFilter(draftStatus);
+    setFilterOpen(false);
+  };
+
+  const clearDraft = () => setDraftStatus(null);
+
+  const toggleDraftStatus = (slug: string | null) =>
+    setDraftStatus(prev => (prev === slug ? null : slug));
+
+  // An applied filter usually happens deep in a long list — jump back to
+  // the newest order so the result is visible straight away.
+  useEffect(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [statusFilter]);
 
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
   // Show the newest order when the tab opens again.
@@ -104,12 +180,29 @@ const OrdersScreen = () => {
   return (
     <ScreenWrapper>
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>My orders</Text>
-        {!loading && orders.length > 0 && (
-          <View style={styles.countBadge}>
-            <Text style={styles.countText}>{orders.length}</Text>
-          </View>
-        )}
+        <View style={styles.headerLeft}>
+          <Text style={styles.headerTitle}>My orders</Text>
+          {!loading && orders.length > 0 && (
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>
+                {hasFilter
+                  ? `${filteredOrders.length}/${orders.length}`
+                  : orders.length}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        <TouchableOpacity
+          style={styles.iconBtn}
+          onPress={openFilters}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel="Filter orders"
+        >
+          <Ionicons name="options-outline" size={20} color={BRAND.ink} />
+          {hasFilter && <View pointerEvents="none" style={styles.filterDot} />}
+        </TouchableOpacity>
       </View>
 
       {loading ? (
@@ -118,7 +211,8 @@ const OrdersScreen = () => {
         </View>
       ) : (
         <FlatList
-          data={orders}
+          ref={listRef}
+          data={filteredOrders}
           keyExtractor={keyExtractor}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}
@@ -134,16 +228,139 @@ const OrdersScreen = () => {
             />
           }
           ListEmptyComponent={
-            <EmptyState
-              icon="cube-outline"
-              title="No orders yet"
-              hint="Orders you place will show up here"
-              actionLabel="Start shopping"
-              onAction={() => navigation.navigate('Home')}
-            />
+            statusFilter ? (
+              <EmptyState
+                icon="funnel-outline"
+                title="No matching orders"
+                hint="No orders in your list have this status yet"
+                actionLabel="Clear filter"
+                onAction={() => setStatusFilter(null)}
+              />
+            ) : (
+              <EmptyState
+                icon="cube-outline"
+                title="No orders yet"
+                hint="Orders you place will show up here"
+                actionLabel="Start shopping"
+                onAction={() => navigation.navigate('Home')}
+              />
+            )
           }
         />
       )}
+
+      <Modal
+        visible={filterOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setFilterOpen(false)}
+      >
+        <Pressable
+          style={styles.backdrop}
+          onPress={() => setFilterOpen(false)}
+        />
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
+          <View style={styles.grabber} />
+          <View style={styles.sheetHeader}>
+            <View style={styles.sheetHeaderText}>
+              <Text style={styles.sheetTitle}>Filter</Text>
+              <Text style={styles.sheetSubtitle}>
+                {draftStatus
+                  ? `Only ${draftLabel} orders`
+                  : 'Browse by status'}
+              </Text>
+            </View>
+            <TouchableOpacity
+              style={styles.closeBtn}
+              onPress={() => setFilterOpen(false)}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              accessibilityRole="button"
+              accessibilityLabel="Close filters"
+            >
+              <Ionicons name="close" size={18} color={BRAND.ink} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sheetBody}
+          >
+            <View style={styles.groupBlock}>
+              <View style={styles.groupHeader}>
+                <Text style={styles.groupTitle}>Status</Text>
+                {draftStatus && (
+                  <View style={styles.groupBadge}>
+                    <Text style={styles.groupBadgeText}>1</Text>
+                  </View>
+                )}
+              </View>
+              {sheetOptions.length > 1 ? (
+                <View style={styles.chipWrap}>
+                  {sheetOptions.map(option => {
+                    const active = draftStatus === option.slug;
+                    return (
+                      <TouchableOpacity
+                        key={option.slug ?? 'all'}
+                        style={[styles.chip, active && styles.chipActive]}
+                        onPress={() => toggleDraftStatus(option.slug)}
+                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: active }}
+                      >
+                        <Text
+                          style={[styles.chipText, active && styles.chipTextActive]}
+                        >
+                          {option.label}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.chipCount,
+                            active && styles.chipCountActive,
+                          ]}
+                        >
+                          {option.count}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text style={styles.groupEmpty}>No orders yet.</Text>
+              )}
+            </View>
+          </ScrollView>
+
+          <View style={styles.sheetFooter}>
+            <TouchableOpacity
+              style={[
+                styles.clearBtn,
+                !draftStatus && styles.clearBtnDisabled,
+              ]}
+              onPress={clearDraft}
+              disabled={!draftStatus}
+              accessibilityRole="button"
+              accessibilityLabel="Clear selected filter"
+            >
+              <Text
+                style={[
+                  styles.clearText,
+                  !draftStatus && styles.clearTextDisabled,
+                ]}
+              >
+                Clear all
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.applyBtn}
+              onPress={applyFilter}
+              accessibilityRole="button"
+              accessibilityLabel="Apply filters"
+            >
+              <Text style={styles.applyText}>Apply</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </ScreenWrapper>
   );
 };
@@ -179,6 +396,154 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   countText: { fontSize: 11, color: BRAND.ink },
+  headerLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  // Visual size stays small. The hitSlop in the JSX makes the real tap 52px.
+  iconBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 2,
+  },
+  filterDot: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: BRAND.ink,
+  },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    backgroundColor: BRAND.background,
+    paddingHorizontal: 14,
+    minHeight: 40,
+    borderRadius: 999,
+  },
+  chipActive: { backgroundColor: BRAND.ink, borderColor: BRAND.ink },
+  chipText: { fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
+  chipTextActive: { color: '#FFFFFF' },
+  chipCount: { fontSize: 11, fontWeight: '600', color: BRAND.muted },
+  chipCountActive: { color: '#FFFFFF', opacity: 0.75 },
+  backdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.32)',
+  },
+  sheet: {
+    backgroundColor: BRAND.background,
+    maxHeight: '76%',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    overflow: 'hidden',
+    ...SHADOWS.sheet,
+  },
+  grabber: {
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: BRAND.border,
+    alignSelf: 'center',
+    marginBottom: 14,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    paddingBottom: 14,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: BRAND.border,
+  },
+  sheetHeaderText: { flex: 1, paddingRight: 12 },
+  sheetTitle: {
+    fontSize: BRAND_TEXT.md,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+    color: BRAND.ink,
+  },
+  sheetSubtitle: {
+    marginTop: 4,
+    fontSize: BRAND_TEXT.xs,
+    color: BRAND.muted,
+  },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sheetBody: { paddingTop: 18, paddingBottom: 4 },
+  groupBlock: { marginBottom: 22 },
+  groupHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  groupTitle: {
+    fontSize: BRAND_TEXT.xs,
+    letterSpacing: 1,
+    textTransform: 'uppercase',
+    color: BRAND.muted,
+  },
+  groupBadge: {
+    marginLeft: 8,
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    paddingHorizontal: 6,
+    backgroundColor: BRAND.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  groupBadgeText: { fontSize: 11, color: '#FFFFFF', fontWeight: '600' },
+  groupEmpty: { fontSize: BRAND_TEXT.sm, color: BRAND.muted },
+  sheetFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    paddingTop: 14,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: BRAND.border,
+    gap: 10,
+  },
+  clearBtn: {
+    height: 48,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    borderRadius: 999,
+  },
+  clearBtnDisabled: { opacity: 0.5 },
+  clearText: { fontSize: BRAND_TEXT.sm, color: BRAND.ink },
+  clearTextDisabled: { color: BRAND.muted },
+  applyBtn: {
+    flex: 1,
+    height: 48,
+    backgroundColor: BRAND.ink,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  applyText: {
+    color: '#FFFFFF',
+    fontSize: BRAND_TEXT.sm,
+    letterSpacing: 0.8,
+    textTransform: 'uppercase',
+  },
   listContent: {
     width: '100%',
     maxWidth: 640,
