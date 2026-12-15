@@ -66,7 +66,7 @@ export const useRemoveCartItem = () => {
     (variables: { cartItemId: number }) =>
       cartApi.removeItem(variables.cartItemId),
     // Optimistic remove: the row disappears at once and comes back if the
-    // request fails (onError restores the previous snapshot).
+    // request fails (onError restores the snapshot).
     (items, variables) =>
       items.filter(item => item.id !== variables.cartItemId),
   );
@@ -78,7 +78,13 @@ export const useAddToCart = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (productId: number) => cartApi.addItem(userId, productId),
+    mutationFn: ({
+      productId,
+      quantity,
+    }: {
+      productId: number;
+      quantity: number;
+    }) => cartApi.addItem(userId, productId, quantity),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: queryKeys.cart.all });
     },

@@ -59,13 +59,13 @@ const emptyForm = {
   is_default: false,
 };
 
-/** Money from the database: anything unusable becomes zero, never NaN. */
+/** db money: anything unusable becomes 0, never NaN */
 const toMoney = (value: unknown): number => {
   const amount = Number(value);
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
 };
 
-/** Item count from the database: anything unusable becomes zero. */
+/** db item count: anything unusable becomes 0 */
 const toCount = (value: unknown): number => {
   const count = Number(value);
   return Number.isFinite(count) && count > 0 ? count : 0;
@@ -80,13 +80,13 @@ const Checkout = () => {
   const placeOrder = usePlaceOrder();
 
   const addressesQuery = useAddresses();
-  // Stable reference: the pre-select effect depends on this list.
+  // stable ref: the pre-select effect depends on this list
   const addresses = useMemo(
     () => addressesQuery.data ?? [],
     [addressesQuery.data],
   );
-  // `isLoading`, not `isPending`: a disabled query (signed out) stays pending
-  // forever and would leave the screen stuck on a skeleton.
+  // `isLoading`, not `isPending`: a disabled (signed-out) query stays
+  // pending forever and would leave the screen stuck on the skeleton
   const loadingAddresses = addressesQuery.isLoading;
   const addressesFailed = addressesQuery.isError && addresses.length === 0;
 
@@ -104,8 +104,8 @@ const Checkout = () => {
   const [editing, setEditing] = useState<ShippingAddress | null>(null);
   const [form, setForm] = useState(emptyForm);
   /**
-   * Set once Stripe has confirmed the money but the order could not be saved.
-   * The customer retries the save instead of paying a second time.
+   * Stripe confirmed the money but the order save failed; the retry only
+   * re-saves instead of charging again.
    */
   const [pendingAuth, setPendingAuth] = useState<ExpressAuthorization | null>(
     null,
@@ -128,7 +128,7 @@ const Checkout = () => {
     amount: unitPrice(item) * quantity(item),
   }));
 
-  // Pre-select the default address once the list loads.
+  // pick the default address once the list loads
   useEffect(() => {
     if (selectedAddressId != null) return;
     if (!addresses.length) return;
@@ -229,10 +229,7 @@ const Checkout = () => {
     });
   };
 
-  /**
-   * Everything the order needs, validated before it is written. Throws with a
-   * message that is safe to show the customer.
-   */
+  /** validates everything the order needs before writing; throws a customer-safe message */
   const saveOrder = async (auth: ExpressAuthorization) => {
     const address = selectedAddress
       ? {
@@ -279,15 +276,15 @@ const Checkout = () => {
         status: 'succeeded',
         ...(auth.wallet ? { wallet: auth.wallet } : {}),
       },
-      // The cart that was priced, so the saved lines match the charge.
+      // the cart that was priced, so the saved lines match the charge
       cart,
     });
   };
 
   /**
-   * Stripe already confirmed the payment here. A failure from here on must not
-   * re-open the sheet (that would charge twice): the authorization is kept in
-   * `pendingAuth` and the screen offers a retry that only re-saves it.
+   * Stripe already confirmed here; a later failure must not re-open the
+   * sheet (that would charge twice). Keep the auth in `pendingAuth` and
+   * retry only re-saves it.
    */
   const handleAuthorized = async (auth: ExpressAuthorization) => {
     if (!user) {
@@ -346,8 +343,8 @@ const Checkout = () => {
 
   const summaryItems = showAllItems ? cart : cart.slice(0, 3);
   const isEmptyCart = cart.length === 0;
-  // The pay button lives in the fixed footer, so it only shows once there is
-  // something to charge and the address data (and totals) are loaded.
+  // pay button lives in the fixed footer; only show it once there's
+  // something to charge and the address data (and totals) are loaded
   const showPayment = !isEmptyCart && !loadingAddresses;
 
   return (
@@ -620,7 +617,7 @@ const Checkout = () => {
         )}
       </ScrollView>
 
-      {/* Fixed pay bar: always visible, no scrolling to reach it. */}
+      {/* fixed pay bar, always visible without scrolling */}
       {showPayment && (
         <View style={styles.footer}>
           <View
@@ -641,7 +638,7 @@ const Checkout = () => {
         </View>
       )}
 
-      {/* Add/Edit address — bottom sheet, same presentation as the Home filter */}
+      {/* add/edit address: bottom sheet, same as the Home filter */}
       <Modal
         visible={showForm}
         animationType="slide"

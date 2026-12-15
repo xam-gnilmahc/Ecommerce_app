@@ -14,7 +14,7 @@ type Props = {
   style?: ViewStyle;
 };
 
-// One empty view for Cart, Orders, Search, Notifications and ProductDetail.
+// shared empty view for Cart, Orders, Search, Notifications and ProductDetail
 export const EmptyState = ({
   icon,
   title,

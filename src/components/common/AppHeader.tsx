@@ -19,7 +19,7 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// Shared top bar for detail screens: back arrow, centered title, right action.
+// top bar shared by detail screens: back arrow, centered title, right action
 export const AppHeader = ({
   title,
   onBack,

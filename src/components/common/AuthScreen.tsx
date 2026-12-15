@@ -20,11 +20,11 @@ type AuthScreenProps = {
   title: string;
   subtitle: string;
   children: React.ReactNode;
-  /** Renders a back chevron top-left (used by ForgotPassword). */
+  /** back chevron top-left (used by ForgotPassword) */
   onBack?: () => void;
 };
 
-/** Shared parent layout for every auth page: logo, heading, centered column. */
+/** shared layout for every auth page: logo, heading, centered column */
 export const AuthScreen = ({
   title,
   subtitle,
@@ -79,7 +79,7 @@ type AuthFieldProps = TextInputProps & {
   right?: React.ReactNode;
 };
 
-/** Shared input row: light background, border turns black on focus. */
+/** input row shared by the auth forms: light background, border turns black on focus */
 export const AuthField = ({ right, style, onFocus, onBlur, ...props }: AuthFieldProps) => {
   const [focused, setFocused] = useState(false);
   return (
@@ -114,7 +114,7 @@ type AuthSubmitArrowProps = {
   testID?: string;
 };
 
-/** Arrow submit inside the last field — same signature as the web store. */
+/** arrow submit inside the last field, same as the web store */
 export const AuthSubmitArrow = ({
   onPress,
   loading,
@@ -160,8 +160,7 @@ export const authStyles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoWrap: { alignItems: 'center', paddingTop: 8, marginBottom: 44 },
-  // The brand mark is almost square, so both sides are set to keep the
-  // shape right on every screen size.
+  // brand mark is almost square, so both sides are set to keep the shape right on every screen size
   logo: { width: 132, height: 102 },
   heading: { marginBottom: 32 },
   title: {

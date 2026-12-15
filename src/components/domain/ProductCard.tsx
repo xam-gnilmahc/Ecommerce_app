@@ -22,7 +22,7 @@ type ProductCardProps = {
   amount?: number;
 };
 
-// One product per row. memo: a list scroll must not re-render rows that did not change.
+// one product per row; memo so a scroll doesn't re-render unchanged rows
 const ProductCard = React.memo(function ProductCard({
   name,
   banner_url,
@@ -32,12 +32,12 @@ const ProductCard = React.memo(function ProductCard({
 }: ProductCardProps) {
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  // getImageUrl: the db holds either a full URL or a bare file name.
+  // db holds either a full URL or a bare file name
   const imageUri = banner_url ? getImageUrl(banner_url) : undefined;
 
   const padding = width < 360 ? 16 : 20;
   const listWidth = Math.min(width, 640) - padding * 2;
-  // Roomy but not dominant: the frame stops short of taking over the row.
+  // roomy but stops short of taking over the row
   const frameHeight = Math.min(listWidth * 0.62, 280);
   const frameWidth = listWidth - 32; // imageWrapper padding, 16 a side
 
@@ -54,8 +54,8 @@ const ProductCard = React.memo(function ProductCard({
     >
       <View style={[styles.imageWrapper, { height: frameHeight }]}>
         {imageUri ? (
-          // Mount only once the fit is known: rendering first at the default
-          // box and re-fitting after getSize resolves caused a visible jump.
+          // mount only once the fit is known; rendering at the default box
+          // first and re-fitting after getSize caused a visible jump
           fit ? (
             <Image
               source={{ uri: imageUri }}
@@ -92,7 +92,7 @@ const ProductCard = React.memo(function ProductCard({
 });
 
 const styles = StyleSheet.create({
-  // Flat and shadowless on purpose: spacing alone separates the rows.
+  // flat and shadowless; spacing alone separates the rows
   touchable: { width: '100%', paddingVertical: 22 },
   imageWrapper: {
     width: '100%',

@@ -23,16 +23,13 @@ export const FONTSIZE = {
   size_30: 30,
 } as const;
 
-// The store's typeface, used at weight 400 everywhere (Helvetica Now Text).
-// React Native takes a single family name — no CSS fallback stack — so the
-// .otf must be bundled for this to render:
-//   Android: android/app/src/main/assets/fonts/helvetica-now-text.otf
-//   iOS:     add the file in Xcode + list it under UIAppFonts in Info.plist
-// Until the file is present the system font is used, with no crash.
+// Store typeface (Helvetica Now Text, weight 400). RN needs the .otf bundled:
+// android/app/src/main/assets/fonts/ on Android, Xcode + UIAppFonts in Info.plist
+// on iOS. System font until then; no crash.
 export const FONT = 'Helvetica Now Text';
 
-// Size scale copied from the store (16px root): 10, 12, 13, 14, 16, 18, 24, 32.
-// The store has no 15/22/28, so those keys were moved onto the real steps.
+// Size scale from the store (16px root): 10, 12, 13, 14, 16, 18, 24, 32.
+// No 15/22/28 in the store, so those keys sit on the real steps.
 export const BRAND_TEXT = {
   xs: 12,
   sm: 13,

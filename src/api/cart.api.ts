@@ -60,7 +60,11 @@ export const cartApi = {
     return [...items].sort((a, b) => a.id - b.id);
   },
 
-  addItem: async (userId: string, productId: number) => {
+  addItem: async (
+    userId: string,
+    productId: number,
+    quantity: number = 1,
+  ) => {
     const cartId = await ensureCartId(userId);
     if (!cartId) return { success: false, message: 'Could not open the cart' };
 
@@ -75,14 +79,14 @@ export const cartApi = {
         cart_id: cartId,
         product_id: productId,
         amount: Number(rows[0]?.amount ?? 0),
-        quantity: 1,
+        quantity,
       });
       return { success: true, message: 'Added to bag' };
     }
 
     await apiClient.patch(
       CART_ITEMS_PATH,
-      { quantity: existing.quantity + 1 },
+      { quantity: existing.quantity + quantity },
       { query: { id: `eq.${existing.id}` } },
     );
     return { success: true, message: 'Quantity updated' };

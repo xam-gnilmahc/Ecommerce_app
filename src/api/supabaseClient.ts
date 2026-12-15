@@ -4,8 +4,8 @@ import { createClient } from '@supabase/supabase-js';
 import setting from '../config/setting';
 import { offlineAwareFetch } from '../utils/network';
 
-// The session must live on the device. Without this the login is lost on every
-// restart and the cart calls go out as an anonymous user, so RLS blocks them.
+// Session must persist on the device; without it the login is lost on restart,
+// cart calls go out anonymous, and RLS blocks them.
 export const supabase = createClient(
   setting.SUPABASE_URL,
   setting.SUPABASE_KEY,
@@ -13,8 +13,8 @@ export const supabase = createClient(
     auth: {
       storage: AsyncStorage,
       persistSession: true,
-      // No token refresh. The access token has a long life in Supabase.
-      // When it ends, the user signs in again.
+      // No token refresh: Supabase access tokens are long-lived; when it ends,
+      // the user signs in again.
       autoRefreshToken: false,
       detectSessionInUrl: false,
     },

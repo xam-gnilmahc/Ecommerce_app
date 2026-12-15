@@ -15,7 +15,7 @@ const Stack = createNativeStackNavigator<RootStackParamList>();
 const RootNavigator = () => {
   const { user, loading } = useAuth();
 
-  // Stay on the native splash until the session check is done.
+  // stay on the native splash until the session check finishes
   if (loading) return null;
 
   return (

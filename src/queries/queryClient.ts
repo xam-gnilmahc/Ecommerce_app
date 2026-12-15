@@ -4,8 +4,8 @@ import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
 import { isOfflineError } from '../api/apiClient';
 
-// TanStack Query must know the real network state, so queries pause offline
-// and resume when the device reconnects.
+// Tell TanStack Query the real network state so queries pause offline and
+// resume on reconnect.
 onlineManager.setEventListener(setOnline =>
   NetInfo.addEventListener(state => {
     setOnline(

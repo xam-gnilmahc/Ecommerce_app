@@ -38,15 +38,14 @@ const OrdersScreen = () => {
   const orders = useMemo(() => data ?? [], [data]);
   const loading = isPending && !data;
 
-  // Applied filter (null = All) and the sheet's uncommitted selection, so a
-  // stray tap never changes the list before "Apply" — same as Home.
+  // applied filter (null = All) and the sheet's uncommitted selection;
+  // the list only changes on "Apply", same as Home
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<string | null>(null);
   const [filterOpen, setFilterOpen] = useState(false);
   const listRef = useRef<FlatList<any>>(null);
 
-  // Only statuses that actually exist in the list are offered, so nothing
-  // selectable ever comes back empty.
+  // only offer statuses that exist in the list, so a pick never comes back empty
   const chips = useMemo<StatusChip[]>(() => {
     const bySlug = new Map<string, StatusChip>();
     for (const order of orders) {
@@ -99,14 +98,13 @@ const OrdersScreen = () => {
   const toggleDraftStatus = (slug: string | null) =>
     setDraftStatus(prev => (prev === slug ? null : slug));
 
-  // An applied filter usually happens deep in a long list — jump back to
-  // the newest order so the result is visible straight away.
+  // filters usually land deep in a long list, so jump back to the newest order to show the result
   useEffect(() => {
     listRef.current?.scrollToOffset({ offset: 0, animated: false });
   }, [statusFilter]);
 
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
-  // Show the newest order when the tab opens again.
+  // refetch on focus so the newest order shows when the tab opens again
   useRefreshOnFocus(refetch);
 
   const renderItem = useCallback(
@@ -397,7 +395,7 @@ const styles = StyleSheet.create({
   },
   countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   headerLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  // Visual size stays small. The hitSlop in the JSX makes the real tap 52px.
+  // 40px box; hitSlop in the JSX makes the real tap 52px
   iconBtn: {
     width: 40,
     height: 40,

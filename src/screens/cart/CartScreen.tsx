@@ -37,7 +37,7 @@ const CartScreen = () => {
   const removeItemMutation = useRemoveCartItem();
 
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
-  // The bag must be current every time the tab opens.
+  // refresh so the bag is current every time the tab opens
   useRefreshOnFocus(refetch);
 
   const busyItemId = updateQuantity.isPending
@@ -234,8 +234,7 @@ const styles = StyleSheet.create({
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    // Top-align: the price sits on the first line, not floating between
-    // the two label lines.
+    // top-align: the price sits on the first line, not floating between the two label lines
     alignItems: 'flex-start',
     marginBottom: 12,
   },

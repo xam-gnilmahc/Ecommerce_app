@@ -55,7 +55,7 @@ const typeIcon = (type: number) => {
 
 const Separator = () => <View style={styles.separator} />;
 
-// memo: HTML rendering is slow. A scroll must not render a row again.
+// memo because HTML rendering is slow; a scroll must not re-render rows
 const AnimatedNotification = React.memo(
   ({
     item,
@@ -85,7 +85,7 @@ const AnimatedNotification = React.memo(
     }, [fadeAnim, index]);
 
     const unread = isSameDay(item.created_at);
-    // Rows tied to an order open it; the rest stay plain (no dead taps).
+    // rows tied to an order open it; the rest aren't tappable
     const canOpenOrder = item.order_id > 0;
 
     return (
@@ -147,7 +147,7 @@ const NotificationScreen = () => {
   const fadeAnimRef = useRef<Animated.Value[]>([]);
   const animatedIndexes = useRef<Set<number>>(new Set());
 
-  // One fade value per row, reused when the list grows.
+  // one fade value per row, reused as the list grows
   const fadeAnims = React.useMemo(() => {
     while (fadeAnimRef.current.length < notifications.length) {
       fadeAnimRef.current.push(new Animated.Value(0));
@@ -155,8 +155,8 @@ const NotificationScreen = () => {
     return fadeAnimRef.current;
   }, [notifications.length]);
 
-  // Rows are capped at 640 like the rest of the app. RenderHtml needs the
-  // real pixel width of the text column, or long messages overflow the row.
+  // rows cap at 640 like the rest of the app; RenderHtml needs the text
+  // column's real pixel width or long messages overflow the row
   const listWidth = Math.min(width, 640) - 40;
   const bodyWidth = listWidth - 36 - 12; // icon circle + gap
 
@@ -210,7 +210,7 @@ const NotificationScreen = () => {
           updateCellsBatchingPeriod={50}
           contentContainerStyle={[
             styles.listContent,
-            // Clear the floating tab bar so the last row is never under it.
+            // clear the floating tab bar so the last row isn't under it
             { paddingBottom: tabBarHeight + 24 },
           ]}
           onEndReached={handleLoadMore}

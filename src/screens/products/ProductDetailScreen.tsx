@@ -69,15 +69,16 @@ const ProductDetail = () => {
   }, [product]);
 
   const [mainImage, setMainImage] = useState('');
+  const [qty, setQty] = useState(1);
   const busyRef = useRef(false);
 
-  // Warm size probes for the whole gallery so fits are ready without a
-  // visible re-fit jump when an image (or a thumbnail pick) appears.
+  // prefetch sizes for the whole gallery so fits are ready up front,
+  // no visible re-fit jump when an image or thumbnail appears
   useEffect(() => {
     images.forEach(img => prefetchSize(img.url));
   }, [images]);
 
-  // Remember this product for Home, and refresh the list when it loads.
+  // save for Home's recently viewed and refresh that list when it loads
   useEffect(() => {
     if (!product) return;
     addRecentlyViewed(id).then(() => {
@@ -85,7 +86,7 @@ const ProductDetail = () => {
     });
   }, [id, product, queryClient]);
 
-  // Default to the first image, but keep the user's pick when switching.
+  // default to the first image, keep the user's pick when switching
   useEffect(() => {
     if (!images.length) return;
     setMainImage(current =>
@@ -95,7 +96,7 @@ const ProductDetail = () => {
     );
   }, [images]);
 
-  // The share icon did nothing before. Now it opens the system share sheet.
+  // opens the system share sheet; this icon did nothing before
   const handleShare = async () => {
     if (!product) return;
     try {
@@ -103,7 +104,7 @@ const ProductDetail = () => {
         message: `${product.name} - ${formatCurrency(product.amount)}`,
       });
     } catch {
-      // The user closed the sheet. Nothing to do.
+      // user dismissed the sheet, nothing to do
     }
   };
 
@@ -111,8 +112,12 @@ const ProductDetail = () => {
     if (!product || stock === 0 || busyRef.current) return;
     busyRef.current = true;
     try {
-      const result = await addToCartMutation.mutateAsync(product.id);
+      const result = await addToCartMutation.mutateAsync({
+        productId: product.id,
+        quantity: qty,
+      });
       showResponse(result.message, result.success ? 'success' : 'error');
+      if (result.success) setQty(1);
     } catch (error: any) {
       if (error?.isOffline) return;
       showResponse(error?.message || 'Something went wrong', 'error');
@@ -120,6 +125,12 @@ const ProductDetail = () => {
       busyRef.current = false;
     }
   };
+
+  // stock can load after the pick; never allow more than what's there
+  const qtyMax = stock === null ? 99 : Math.max(stock, 1);
+  useEffect(() => {
+    if (stock !== null) setQty(q => Math.min(q, Math.max(stock, 1)));
+  }, [stock]);
 
   const price = Number(product?.amount);
   const hasPrice = !Number.isNaN(price);
@@ -143,8 +154,6 @@ const ProductDetail = () => {
       : 'In stock';
 
   const specs = [
-    { label: 'Category', value: product?.category },
-    { label: 'Type', value: product?.type },
     { label: 'Brand', value: product?.brand },
     { label: 'Sizes', value: sizes.join(', ') },
     { label: 'Colours', value: colors.join(', ') },
@@ -153,8 +162,8 @@ const ProductDetail = () => {
 
   const reviews = Number(product?.reviews_count) || 0;
 
-  // Gallery tile geometry, mirrored from styles.imageFrame so the photo can
-  // be capped at its natural resolution (no blurry upscaling).
+  // mirrors styles.imageFrame so the photo can cap at its natural
+  // resolution, no blurry upscaling
   const contentW = Math.min(winWidth, 640) - 40;
   const frameH = Math.min(contentW, 340);
   const natural = useNaturalSize(mainImage || undefined);
@@ -200,8 +209,8 @@ const ProductDetail = () => {
           >
             <View style={styles.imageFrame}>
               {mainImage ? (
-                // Same rule as the card: no default-box frame first, so the
-                // photo never pops from one size to another.
+                // same rule as the card: no default-box frame first,
+                // so the photo never pops between sizes
                 fit ? (
                   <Image
                     source={{ uri: mainImage }}
@@ -248,9 +257,6 @@ const ProductDetail = () => {
             )}
 
             <View style={styles.metaRow}>
-              {!!product.category && (
-                <Text style={styles.category}>{product.category}</Text>
-              )}
               {product.rating !== undefined && product.rating !== null && (
                 <View style={styles.ratingRow}>
                   <Ionicons name="star" size={11} color={BRAND.warning} />
@@ -333,20 +339,55 @@ const ProductDetail = () => {
           </ScrollView>
 
           <View style={[styles.footer, { paddingBottom: insets.bottom + 14 }]}>
-            <AppButton
-              label={
-                stock === 0
-                  ? 'Out of stock'
-                  : buttonLoading
-                  ? 'Adding...'
-                  : 'Add to bag'
-              }
-              icon="bag-handle-outline"
-              onPress={handleAddToCart}
-              loading={false}
-              disabled={buttonLoading || stock === 0}
-              accessibilityLabel="Add to bag"
-            />
+            <View style={styles.footerRow}>
+              <View style={styles.qtyBox}>
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => setQty(q => Math.max(1, q - 1))}
+                  disabled={qty <= 1 || buttonLoading}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Decrease quantity"
+                >
+                  <Ionicons
+                    name="remove"
+                    size={16}
+                    color={qty <= 1 ? BRAND.muted : BRAND.ink}
+                  />
+                </TouchableOpacity>
+                <Text style={styles.qtyText}>{qty}</Text>
+                <TouchableOpacity
+                  style={styles.qtyBtn}
+                  onPress={() => setQty(q => Math.min(qtyMax, q + 1))}
+                  disabled={qty >= qtyMax || buttonLoading}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Increase quantity"
+                >
+                  <Ionicons
+                    name="add"
+                    size={16}
+                    color={qty >= qtyMax ? BRAND.muted : BRAND.ink}
+                  />
+                </TouchableOpacity>
+              </View>
+              <AppButton
+                label={
+                  stock === 0
+                    ? 'Out of stock'
+                    : buttonLoading
+                    ? 'Adding...'
+                    : 'Add to bag'
+                }
+                icon="bag-handle-outline"
+                onPress={handleAddToCart}
+                loading={false}
+                disabled={buttonLoading || stock === 0}
+                fullWidth={false}
+                style={styles.addBtn}
+                accessibilityLabel="Add to bag"
+              />
+            </View>
           </View>
         </>
       )}
@@ -409,12 +450,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 6,
     marginBottom: 8,
-  },
-  category: {
-    fontFamily: FONT, fontSize: 10,
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-    color: BRAND.muted,
   },
   ratingRow: { flexDirection: 'row', alignItems: 'center' },
   ratingText: {
@@ -508,6 +543,38 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BRAND.border,
   },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  qtyBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: 116,
+    height: 52,
+    paddingHorizontal: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: BRAND.border,
+    backgroundColor: BRAND.surface,
+  },
+  qtyBtn: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qtyText: {
+    fontFamily: FONT,
+    fontSize: BRAND_TEXT.sm,
+    fontWeight: '600',
+    color: BRAND.ink,
+    minWidth: 20,
+    textAlign: 'center',
+  },
+  addBtn: { flex: 1 },
 });
 
 export default ProductDetail;

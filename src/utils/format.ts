@@ -39,9 +39,8 @@ export const pluralizeItems = (count: number): string =>
   `${count} ${count === 1 ? 'item' : 'items'}`;
 
 /**
- * Shipping address from an order row. The column holds a JSON text for some
- * rows and an already-parsed object for others, so both are accepted:
- * rendering the raw object would crash the screen.
+ * Address from an order row. The column is JSON text on some rows and a parsed
+ * object on others; both are accepted, since rendering the raw value crashes.
  */
 export const formatAddress = (shippingAddress: unknown): string => {
   if (shippingAddress === null || shippingAddress === undefined) return '—';

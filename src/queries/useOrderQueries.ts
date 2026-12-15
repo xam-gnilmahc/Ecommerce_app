@@ -34,8 +34,8 @@ export const usePlaceOrder = () => {
   const queryClient = useQueryClient();
 
   return useMutation({
-    // The cart that was priced is sent along, so the saved items always match
-    // the amount that was charged even if the server cart changed meanwhile.
+    // The priced cart is sent along so saved items match the amount charged,
+    // even if the server cart changed.
     mutationFn: (input: {
       orderData: OrderData;
       stripeData: StripeData;
