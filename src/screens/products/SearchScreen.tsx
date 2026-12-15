@@ -12,7 +12,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import ProductCard from '../../components/domain/ProductCard';
 import { ProductCardSkeleton } from '../../components/common/Skeletons';
 import { useSearchProducts } from '../../queries/useProductQueries';
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
     flex: 1,
     marginLeft: 8,
     paddingVertical: 0,
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     color: BRAND.ink,
   },
   historyBlock: { marginBottom: 16 },
@@ -283,12 +283,12 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   historyTitle: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.muted,
   },
-  clearAllText: { fontSize: BRAND_TEXT.xs, color: BRAND.ink },
+  clearAllText: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.ink },
   historyList: { paddingRight: 12 },
   historyItem: {
     flexDirection: 'row',
@@ -303,13 +303,13 @@ const styles = StyleSheet.create({
   },
   historyText: {
     marginLeft: 6,
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.inkSoft,
   },
   skeletonList: { paddingTop: 4 },
   results: { paddingTop: 4, paddingBottom: 120 },
   resultsCount: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -331,12 +331,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: BRAND_TEXT.lg,
+    fontFamily: FONT, fontSize: BRAND_TEXT.lg,
     color: BRAND.ink,
     marginBottom: 4,
   },
   emptyHint: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.muted,
     textAlign: 'center',
   },

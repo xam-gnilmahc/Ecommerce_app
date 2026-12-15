@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOrders } from '../../queries/useOrderQueries';
-import { BRAND, BRAND_TEXT, SHADOWS } from '../../theme';
+import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
 import { OrderListSkeleton } from '../../components/common/Skeletons';
 import { EmptyState, ScreenWrapper } from '../../components/common';
 import { OrderStatusBadge, PriceTag } from '../../components/domain';
@@ -379,7 +379,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BRAND.border,
   },
   headerTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '400',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -395,7 +395,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  countText: { fontSize: 11, color: BRAND.ink },
+  countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   headerLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
   // Visual size stays small. The hitSlop in the JSX makes the real tap 52px.
   iconBtn: {
@@ -429,9 +429,9 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   chipActive: { backgroundColor: BRAND.ink, borderColor: BRAND.ink },
-  chipText: { fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
+  chipText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
   chipTextActive: { color: '#FFFFFF' },
-  chipCount: { fontSize: 11, fontWeight: '600', color: BRAND.muted },
+  chipCount: { fontFamily: FONT, fontSize: 12, fontWeight: '600', color: BRAND.muted },
   chipCountActive: { color: '#FFFFFF', opacity: 0.75 },
   backdrop: {
     flex: 1,
@@ -465,14 +465,14 @@ const styles = StyleSheet.create({
   },
   sheetHeaderText: { flex: 1, paddingRight: 12 },
   sheetTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.ink,
   },
   sheetSubtitle: {
     marginTop: 4,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
   closeBtn: {
@@ -492,7 +492,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   groupTitle: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -507,8 +507,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  groupBadgeText: { fontSize: 11, color: '#FFFFFF', fontWeight: '600' },
-  groupEmpty: { fontSize: BRAND_TEXT.sm, color: BRAND.muted },
+  groupBadgeText: { fontFamily: FONT, fontSize: 12, color: '#FFFFFF', fontWeight: '600' },
+  groupEmpty: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.muted },
   sheetFooter: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   clearBtnDisabled: { opacity: 0.5 },
-  clearText: { fontSize: BRAND_TEXT.sm, color: BRAND.ink },
+  clearText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.ink },
   clearTextDisabled: { color: BRAND.muted },
   applyBtn: {
     flex: 1,
@@ -540,7 +540,7 @@ const styles = StyleSheet.create({
   },
   applyText: {
     color: '#FFFFFF',
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },
@@ -585,27 +585,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 4,
   },
-  thumbCountText: { color: '#FFFFFF', fontSize: 9, fontWeight: '600' },
+  thumbCountText: { color: '#FFFFFF', fontFamily: FONT, fontSize: 10, fontWeight: '600' },
   itemDetails: { flex: 1, paddingHorizontal: 8, gap: 6 },
   infoTop: { gap: 2 },
   refRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   refLabel: {
-    fontSize: 9,
+    fontFamily: FONT, fontSize: 10,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
   },
-  refValue: { fontSize: BRAND_TEXT.xs, color: BRAND.ink, flex: 1 },
-  refDate: { fontSize: BRAND_TEXT.xs, color: BRAND.muted },
-  headline: { fontSize: BRAND_TEXT.body, color: BRAND.ink, lineHeight: 20 },
+  refValue: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.ink, flex: 1 },
+  refDate: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.muted },
+  headline: { fontFamily: FONT, fontSize: BRAND_TEXT.body, color: BRAND.ink, lineHeight: 20 },
   infoBottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  meta: { fontSize: BRAND_TEXT.xs, color: BRAND.muted },
+  meta: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.muted },
   itemPrice: { alignItems: 'flex-end', minWidth: 80 },
-  amountText: { fontSize: BRAND_TEXT.base, fontWeight: '600' },
+  amountText: { fontFamily: FONT, fontSize: BRAND_TEXT.base, fontWeight: '600' },
 });
 
 export default OrdersScreen;

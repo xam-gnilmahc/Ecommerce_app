@@ -8,9 +8,10 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { useNavigation } from '@react-navigation/native';
 import { fitSize, useNaturalSize } from '../../utils/imageSize';
+import { getImageUrl } from '../../utils/imageUrl';
 import { PriceTag } from './PriceTag';
 
 type ProductCardProps = {
@@ -20,9 +21,6 @@ type ProductCardProps = {
   id?: number;
   amount?: number;
 };
-
-const STORAGE_BASE_URL =
-  'https://fzliiwigydluhgbuvnmr.supabase.co/storage/v1/object/public/productimages/';
 
 // One product per row. memo: a list scroll must not re-render rows that did not change.
 const ProductCard = React.memo(function ProductCard({
@@ -34,12 +32,13 @@ const ProductCard = React.memo(function ProductCard({
 }: ProductCardProps) {
   const navigation = useNavigation<any>();
   const { width } = useWindowDimensions();
-  const imageUri = banner_url ? `${STORAGE_BASE_URL}${banner_url}` : undefined;
+  // getImageUrl: the db holds either a full URL or a bare file name.
+  const imageUri = banner_url ? getImageUrl(banner_url) : undefined;
 
   const padding = width < 360 ? 16 : 20;
   const listWidth = Math.min(width, 640) - padding * 2;
   // Roomy but not dominant: the frame stops short of taking over the row.
-  const frameHeight = Math.min(listWidth * 0.72, 320);
+  const frameHeight = Math.min(listWidth * 0.62, 280);
   const frameWidth = listWidth - 32; // imageWrapper padding, 16 a side
 
   const natural = useNaturalSize(imageUri);
@@ -55,11 +54,15 @@ const ProductCard = React.memo(function ProductCard({
     >
       <View style={[styles.imageWrapper, { height: frameHeight }]}>
         {imageUri ? (
-          <Image
-            source={{ uri: imageUri }}
-            style={[styles.productImage, fit]}
-            resizeMode="contain"
-          />
+          // Mount only once the fit is known: rendering first at the default
+          // box and re-fitting after getSize resolves caused a visible jump.
+          fit ? (
+            <Image
+              source={{ uri: imageUri }}
+              style={[styles.productImage, fit]}
+              resizeMode="contain"
+            />
+          ) : null
         ) : (
           <View style={styles.imageFallback}>
             <Ionicons name="image-outline" size={22} color={BRAND.muted} />
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
   },
   left: { flex: 1, paddingRight: 12 },
   nameText: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '400',
     color: BRAND.ink,
     lineHeight: 21,
@@ -117,12 +120,12 @@ const styles = StyleSheet.create({
   ratingText: {
     marginLeft: 3,
     color: BRAND.muted,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
   },
   priceText: {
     color: BRAND.ink,
     fontWeight: '500',
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
   },
 });
 

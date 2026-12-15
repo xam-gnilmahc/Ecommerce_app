@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation } from '@react-navigation/native';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 
 type Props = {
   title?: string;
@@ -77,7 +77,7 @@ const styles = StyleSheet.create({
   title: {
     flex: 1,
     marginHorizontal: 10,
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
     textAlign: 'center',

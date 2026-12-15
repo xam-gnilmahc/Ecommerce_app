@@ -13,18 +13,15 @@ import {
   View,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import {
-  LinkDisplay,
-  PlatformPay,
-  useStripe,
-} from '@stripe/stripe-react-native';
+import { LinkDisplay, useStripe } from '@stripe/stripe-react-native';
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
 import { formatCurrency, pluralizeItems } from '../../utils/format';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import {
   EXPRESS_COUNTRY,
   EXPRESS_MERCHANT_NAME,
   EXPRESS_SHIPPING_METHOD,
+  EXPRESS_CURRENCY,
 } from './expressCheckoutConfig';
 import {
   assertPaid,
@@ -53,9 +50,9 @@ type Props = {
 };
 
 /**
- * Express checkout block, like the web store: the Stripe sheet is prepared
- * first, then one button opens it. The customer pays with a wallet in the
- * sheet, and the order is saved after Stripe reports success.
+ * Express checkout block: one button opens the prepared Stripe sheet, which
+ * holds every method Stripe offers — Google Pay, Link, card and the rest.
+ * The order is saved after Stripe reports success.
  */
 const ExpressCheckout = ({
   amountCents,
@@ -75,7 +72,8 @@ const ExpressCheckout = ({
   // a ready-looking label for one frame before the effect prepares the sheet.
   const [preparing, setPreparing] = useState(amountCents > 0);
   const [prepareFailed, setPrepareFailed] = useState(false);
-  const [paying, setPaying] = useState(false);
+  /** True while the sheet is charging the payment. */
+  const [paying, setPaying] = useState<'sheet' | null>(null);
   /** Bumped by the Retry button to ask the store for a fresh intent. */
   const [prepareAttempt, setPrepareAttempt] = useState(0);
 
@@ -95,7 +93,7 @@ const ExpressCheckout = ({
   }, [showResponse]);
 
   const itemCount = lineItems.length;
-  const busy = preparing || paying;
+  const busy = preparing || paying !== null;
   const blocked = Boolean(disabled) || Boolean(disabledReason);
   const ready = Boolean(clientSecret) && !blocked;
 
@@ -131,13 +129,15 @@ const ExpressCheckout = ({
           // Prefill the buyer email so Link can look up their account.
           ...(email ? { defaultBillingDetails: { email } } : {}),
           link: { display: LinkDisplay.AUTOMATIC },
+          // Google Pay inside the sheet: Stripe confirms the wallet itself,
+          // so the bank page works there when the card needs a sign-in.
           googlePay: {
             merchantCountryCode: EXPRESS_COUNTRY,
             testEnv: true,
-            buttonType: PlatformPay.ButtonType.Pay,
+            currencyCode : EXPRESS_CURRENCY,
           },
           // Put the wallets above the card form in the sheet.
-          paymentMethodOrder: ['link', 'card'],
+          paymentMethodOrder: ['link', 'card', 'google_pay'],
           allowsDelayedPaymentMethods: false,
         });
         if (!active) return;
@@ -166,11 +166,22 @@ const ExpressCheckout = ({
     };
   }, [amountCents, email, initPaymentSheet, prepareAttempt]);
 
+  /**
+   * Stripe keeps the open sheet and its intent in the native layer. After a
+   * failure that sheet is closed and the intent can be dead, so the next tap
+   * must not present it again. Drop the secret and let the prepare step fetch
+   * a fresh intent, so a second tap always starts clean.
+   */
+  const resetIntent = useCallback(() => {
+    setClientSecret(null);
+    setPrepareAttempt(attempt => attempt + 1);
+  }, []);
+
   /** One button: open the prepared sheet, then save the order. */
   const pay = useCallback(async () => {
     if (!clientSecret || busyRef.current || blocked) return;
     busyRef.current = true;
-    setPaying(true);
+    setPaying('sheet');
 
     try {
       const { error } = await presentPaymentSheet();
@@ -199,10 +210,13 @@ const ExpressCheckout = ({
         error instanceof Error
           ? error.message
           : 'Payment could not be completed. Please try again.';
+      // The sheet is gone or the intent is used up. Throw it away, so the
+      // next tap prepares a new one instead of failing on the old sheet.
+      resetIntent();
       showResponse(message, 'error');
     } finally {
       busyRef.current = false;
-      setPaying(false);
+      setPaying(null);
     }
   }, [
     blocked,
@@ -210,6 +224,7 @@ const ExpressCheckout = ({
     lineItems,
     onAuthorized,
     presentPaymentSheet,
+    resetIntent,
     retrievePaymentIntent,
     showResponse,
   ]);
@@ -242,7 +257,7 @@ const ExpressCheckout = ({
           busy,
         }}
       >
-        {preparing || paying ? (
+        {preparing || paying === 'sheet' ? (
           <>
             <ActivityIndicator size="small" color={BRAND.onDark} />
             <Text style={styles.payText}>
@@ -299,12 +314,12 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   title: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
   },
   hint: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     lineHeight: 18,
     color: BRAND.muted,
     marginTop: 4,
@@ -316,7 +331,7 @@ const styles = StyleSheet.create({
     borderTopColor: BRAND.border,
   },
   itemsText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.inkSoft,
   },
   payButton: {
@@ -331,7 +346,7 @@ const styles = StyleSheet.create({
   },
   payText: {
     color: BRAND.onDark,
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     fontWeight: '500',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -351,7 +366,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     flex: 1,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     lineHeight: 16,
     color: BRAND.danger,
   },
@@ -364,7 +379,7 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.background,
   },
   retryText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     fontWeight: '500',
     letterSpacing: 0.6,
     textTransform: 'uppercase',
@@ -372,7 +387,7 @@ const styles = StyleSheet.create({
   },
   reason: {
     marginTop: 10,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     lineHeight: 18,
     color: BRAND.muted,
     textAlign: 'center',
@@ -385,7 +400,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   walletText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
 });

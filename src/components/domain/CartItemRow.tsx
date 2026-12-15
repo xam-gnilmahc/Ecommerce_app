@@ -1,7 +1,7 @@
 import React from 'react';
 import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import Feather from 'react-native-vector-icons/Feather';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { CartItem } from '../../types/cart';
 import { formatCurrency, formatLineTotal } from '../../utils/format';
 import { getImageUrl } from '../../utils/imageUrl';
@@ -105,14 +105,14 @@ const styles = StyleSheet.create({
   image: { width: '100%', height: '100%' },
   itemDetails: { flex: 1, paddingHorizontal: 14 },
   itemName: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     letterSpacing: 0.3,
     color: BRAND.ink,
     lineHeight: 19,
   },
   itemPrice: {
     marginTop: 4,
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.muted,
   },
   itemBottom: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
@@ -131,11 +131,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtySign: { fontSize: 15, color: BRAND.ink },
+  qtySign: { fontFamily: FONT, fontSize: 16, color: BRAND.ink },
   qtyValue: {
     minWidth: 24,
     textAlign: 'center',
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
   },
   removeBtn: {
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   linePrice: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
     marginLeft: 6,

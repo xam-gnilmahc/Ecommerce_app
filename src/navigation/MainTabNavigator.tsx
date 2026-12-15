@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BlurView } from '@react-native-community/blur';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { BRAND } from '../theme';
 
@@ -47,20 +46,6 @@ const ORDERS_OPTIONS = { tabBarIcon: ordersIcon };
 const HISTORY_OPTIONS = { tabBarIcon: historyIcon };
 const PROFILE_OPTIONS = { tabBarIcon: profileIcon };
 
-// Frosted glass layer behind the tab bar. memo keeps the blur from
-// rebuilding on every navigator render (that caused visible lag).
-const GlassBackground = React.memo(() => (
-  <View style={styles.glass}>
-    <BlurView
-      style={StyleSheet.absoluteFill}
-      blurType="light"
-      blurAmount={18}
-      reducedTransparencyFallbackColor="#FFFFFF"
-    />
-    <View style={styles.glassTint} />
-  </View>
-));
-
 const TabNavigator = () => {
   const insets = useSafeAreaInsets();
 
@@ -72,8 +57,6 @@ const TabNavigator = () => {
       tabBarHideOnKeyboard: true,
       headerShown: false,
       tabBarShowLabel: false,
-      // eslint-disable-next-line react/no-unstable-nested-components
-      tabBarBackground: () => <GlassBackground />,
       tabBarStyle: [
         styles.tabBarStyle,
         {
@@ -114,7 +97,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'transparent',
+    // Static frosted fill. The old BlurView re-sampled the list behind the
+    // bar, so every data load (skeleton -> products, images popping in)
+    // flashed the whole navbar.
+    backgroundColor: 'rgba(255,255,255,0.92)',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BRAND.border,
     elevation: 0,
@@ -125,11 +111,6 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  glass: { flex: 1, overflow: 'hidden' },
-  glassTint: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(255,255,255,0.6)',
   },
 });
 export default TabNavigator;

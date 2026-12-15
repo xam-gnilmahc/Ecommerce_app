@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { BRAND } from '../../theme';
+import { BRAND, FONT } from '../../theme';
 import { statusBg, statusColor, statusSlug } from '../../utils/orderStatus';
 
 type Props = {
@@ -27,7 +27,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND.border,
   },
   text: {
-    fontSize: 10,
+    fontFamily: FONT, fontSize: 10,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     fontWeight: '600',

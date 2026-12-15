@@ -16,7 +16,7 @@ import {
   useUpdateCartQuantity,
 } from '../../queries/useCartQueries';
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { CartRowSkeleton } from '../../components/common/Skeletons';
 import { EmptyState, ScreenWrapper } from '../../components/common';
 import { CartItemRow } from '../../components/domain';
@@ -191,7 +191,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BRAND.border,
   },
   headerTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '400',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -207,7 +207,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  countText: { fontSize: 11, color: BRAND.ink },
+  countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   list: {
     width: '100%',
     maxWidth: 640,
@@ -234,23 +234,25 @@ const styles = StyleSheet.create({
   totalRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    // Top-align: the price sits on the first line, not floating between
+    // the two label lines.
+    alignItems: 'flex-start',
     marginBottom: 12,
   },
   totalInfo: { flex: 1 },
   totalLabel: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: BRAND.muted,
   },
   totalItems: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
     marginTop: 2,
   },
   totalValue: {
-    fontSize: 18,
+    fontFamily: FONT, fontSize: 18,
     fontWeight: '600',
     color: BRAND.ink,
   },
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
   },
   btnText: {
     color: '#FFFFFF',
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     fontWeight: '500',
     letterSpacing: 0.8,
     textTransform: 'uppercase',

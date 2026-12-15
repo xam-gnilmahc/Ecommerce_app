@@ -1,142 +1,168 @@
 import React, { useEffect, useRef } from 'react';
-import {
-  Animated,
-  StyleSheet,
-  View,
-  Image,
-  StatusBar,
-  Platform,
-} from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 type Props = {
   onFinish: () => void;
 };
 
+/**
+ * Opening animation of the app, about one second in total:
+ * the brand mark turns in from a small tilt while it grows, gives one soft
+ * breath, then the whole screen fades out into the app.
+ * It is quick on purpose: the customer should not wait on a splash.
+ */
 const AnimatedSplashScreen = ({ onFinish }: Props) => {
   const insets = useSafeAreaInsets();
-
-  const titleOpacity = useRef(new Animated.Value(0)).current;
-  const titleScale = useRef(new Animated.Value(0.85)).current;
-  const lineScaleX = useRef(new Animated.Value(0)).current;
+  const markOpacity = useRef(new Animated.Value(0)).current;
+  const markScale = useRef(new Animated.Value(0.7)).current;
+  const markTilt = useRef(new Animated.Value(1)).current;
+  const breath = useRef(new Animated.Value(0)).current;
   const creditOpacity = useRef(new Animated.Value(0)).current;
-  const creditTranslateY = useRef(new Animated.Value(12)).current;
+  const creditY = useRef(new Animated.Value(10)).current;
   const overlayOpacity = useRef(new Animated.Value(1)).current;
-  const overlayScale = useRef(new Animated.Value(1)).current;
+  const exitScale = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    let cancelled = false;
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
+    const loops: Animated.CompositeAnimation[] = [];
+
+    // Step 1: the mark turns in and grows to its true size.
     const entrance = Animated.parallel([
-      // Stage 1: title fade + scale (0-600ms)
-      Animated.timing(titleOpacity, {
+      Animated.timing(markOpacity, {
         toValue: 1,
-        duration: 600,
+        duration: 260,
+        easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
-      Animated.spring(titleScale, {
+      Animated.spring(markScale, {
         toValue: 1,
         friction: 6,
-        tension: 40,
+        tension: 95,
         useNativeDriver: true,
       }),
-      // Stage 2: accent line expand (300-850ms)
-      Animated.timing(lineScaleX, {
-        toValue: 1,
-        duration: 550,
-        delay: 300,
+      Animated.timing(markTilt, {
+        toValue: 0,
+        duration: 360,
+        easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-      // Stage 3: credit fade + slide (500-1000ms)
       Animated.timing(creditOpacity, {
         toValue: 1,
-        duration: 500,
-        delay: 500,
+        duration: 220,
+        delay: 240,
         useNativeDriver: true,
       }),
-      Animated.timing(creditTranslateY, {
+      Animated.timing(creditY, {
         toValue: 0,
-        duration: 500,
-        delay: 500,
+        duration: 240,
+        delay: 240,
+        easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
     ]);
 
-    entrance.start();
+    entrance.start(({ finished }) => {
+      if (!finished || cancelled) return;
 
-    // Stage 4: exit (1800-2200ms)
-    const exitTimer = setTimeout(() => {
-      Animated.parallel([
-        Animated.timing(overlayOpacity, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(overlayScale, {
-          toValue: 1.04,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        onFinish();
-      });
-    }, 1800);
+      // Step 2: one calm breath so the mark does not sit dead still.
+      const breathe = Animated.loop(
+        Animated.sequence([
+          Animated.timing(breath, {
+            toValue: 1,
+            duration: 240,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(breath, {
+            toValue: 0,
+            duration: 240,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]),
+      );
+      loops.push(breathe);
+      breathe.start();
 
-    return () => clearTimeout(exitTimer);
+      // Step 3: leave for the app.
+      holdTimer = setTimeout(() => {
+        if (cancelled) return;
+        loops.forEach(loop => loop.stop());
+        Animated.parallel([
+          Animated.timing(overlayOpacity, {
+            toValue: 0,
+            duration: 260,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+          Animated.timing(exitScale, {
+            toValue: 1.04,
+            duration: 260,
+            easing: Easing.in(Easing.quad),
+            useNativeDriver: true,
+          }),
+        ]).start(({ finished: exitFinished }) => {
+          if (exitFinished && !cancelled) onFinish();
+        });
+      }, 300);
+    });
+
+    return () => {
+      cancelled = true;
+      if (holdTimer) clearTimeout(holdTimer);
+      loops.forEach(loop => loop.stop());
+    };
   }, [
     onFinish,
-    titleOpacity,
-    titleScale,
-    lineScaleX,
+    markOpacity,
+    markScale,
+    markTilt,
+    breath,
     creditOpacity,
-    creditTranslateY,
+    creditY,
     overlayOpacity,
-    overlayScale,
+    exitScale,
   ]);
+
+  // A small tilt at the start, straightened by the end of the turn-in.
+  const rotate = markTilt.interpolate({
+    inputRange: [0, 1],
+    outputRange: ['0deg', '-10deg'],
+  });
+
+  // The breath lifts the mark by a hair, never enough to look jumpy.
+  const liftedScale = Animated.multiply(
+    markScale,
+    breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }),
+  );
 
   return (
     <Animated.View
       style={[
         styles.overlay,
-        {
-          opacity: overlayOpacity,
-          transform: [{ scale: overlayScale }],
-        },
+        { opacity: overlayOpacity, transform: [{ scale: exitScale }] },
       ]}
       pointerEvents="none"
     >
-      <StatusBar
-        barStyle="light-content"
-        backgroundColor="#0B0F19"
-        translucent={Platform.OS === 'android'}
+      <Animated.Image
+        source={require('../../assets/brand-logo.png')}
+        style={[
+          styles.mark,
+          {
+            opacity: markOpacity,
+            transform: [{ rotate }, { scale: liftedScale }],
+          },
+        ]}
+        resizeMode="contain"
       />
-
-      <View style={styles.center}>
-        <Image
-          source={require('../../assets/uom-logo.png')}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Animated.Text
-          style={[
-            styles.title,
-            {
-              opacity: titleOpacity,
-              transform: [{ scale: titleScale }],
-            },
-          ]}
-        >
-          UOM
-        </Animated.Text>
-        <Animated.View
-          style={[styles.line, { transform: [{ scaleX: lineScaleX }] }]}
-        />
-      </View>
-
       <Animated.Text
         style={[
           styles.credit,
           {
             opacity: creditOpacity,
-            transform: [{ translateY: creditTranslateY }],
+            transform: [{ translateY: creditY }],
             bottom: insets.bottom + 24,
           },
         ]}
@@ -150,33 +176,16 @@ const AnimatedSplashScreen = ({ onFinish }: Props) => {
 const styles = StyleSheet.create({
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: '#0B0F19',
+    backgroundColor: '#FFFFFF',
     zIndex: 99999,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  center: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  logo: {
-    width: 72,
-    height: 18,
-    marginBottom: 18,
-    tintColor: '#FFFFFF',
-  },
-  title: {
-    fontSize: 44,
-    fontWeight: '300',
-    letterSpacing: 6,
-    color: '#FFFFFF',
-  },
-  line: {
-    marginTop: 14,
-    width: 64,
-    height: 2,
-    backgroundColor: '#FFFFFF',
-    opacity: 0.6,
+  // The black cut of the brand mark. The picture is 1600x1248, so the sides
+  // keep that shape and the edges stay sharp.
+  mark: {
+    width: 220,
+    height: 171,
   },
   credit: {
     position: 'absolute',
@@ -185,7 +194,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 12,
     letterSpacing: 2,
-    color: 'rgba(255,255,255,0.55)',
+    color: 'rgba(0,0,0,0.45)',
   },
 });
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FONT } from '../../theme';
 
 const OfflineBanner = () => {
   const insets = useSafeAreaInsets();
@@ -48,7 +49,7 @@ const styles = StyleSheet.create({
   },
   text: {
     color: '#FFFFFF',
-    fontSize: 13,
+    fontFamily: FONT, fontSize: 13,
     textAlign: 'center',
   },
 });

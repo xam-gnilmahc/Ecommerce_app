@@ -2,7 +2,6 @@ import React from 'react';
 import {
   RefreshControl,
   ScrollView,
-  StatusBar,
   StyleProp,
   StyleSheet,
   View,
@@ -42,7 +41,6 @@ export const ScreenWrapper = ({
 
   return (
     <SafeAreaView edges={edges} style={[styles.safe, style]}>
-      <StatusBar barStyle="dark-content" backgroundColor={BRAND.background} />
       {scroll ? (
         <ScrollView
           showsVerticalScrollIndicator={false}

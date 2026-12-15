@@ -26,7 +26,7 @@ import {
 } from '../../features/expressCheckout';
 import { getImageUrl } from '../../utils/imageUrl';
 import { formatCurrency, pluralizeItems } from '../../utils/format';
-import { BRAND, BRAND_TEXT, SHADOWS } from '../../theme';
+import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
 import {
   AppButton,
   AppHeader,
@@ -818,7 +818,7 @@ const styles = StyleSheet.create({
   },
   emptyContent: { flexGrow: 1, justifyContent: 'center', paddingTop: 0 },
   sectionTitle: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   cardNote: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     lineHeight: 21,
     color: BRAND.muted,
   },
@@ -866,17 +866,17 @@ const styles = StyleSheet.create({
   itemImageImg: { width: '100%', height: '100%' },
   itemInfo: { flex: 1 },
   itemName: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     lineHeight: 20,
     color: BRAND.ink,
   },
   itemMeta: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
     marginTop: 2,
   },
   itemPrice: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     fontWeight: '500',
     color: BRAND.ink,
   },
@@ -889,7 +889,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   moreText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     fontWeight: '500',
@@ -909,12 +909,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   totalLabel: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.muted,
     flexShrink: 1,
   },
   totalValue: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
   },
   totalGrand: {
@@ -928,11 +928,11 @@ const styles = StyleSheet.create({
     borderTopColor: BRAND.border,
   },
   totalLabelGrand: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     color: BRAND.ink,
   },
   totalValueGrand: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '600',
     color: BRAND.ink,
   },
@@ -963,7 +963,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   addressLabel: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
   },
@@ -976,13 +976,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   badgeText: {
-    fontSize: 10,
+    fontFamily: FONT, fontSize: 10,
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     color: BRAND.muted,
   },
   addressText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     lineHeight: 18,
     color: BRAND.muted,
     marginTop: 2,
@@ -998,7 +998,7 @@ const styles = StyleSheet.create({
     borderTopColor: BRAND.border,
   },
   actionText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     fontWeight: '500',
@@ -1020,12 +1020,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noticeTitle: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
   },
   noticeText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     lineHeight: 19,
     color: BRAND.muted,
     marginTop: 6,
@@ -1064,14 +1064,14 @@ const styles = StyleSheet.create({
   },
   sheetHeaderText: { flex: 1, paddingRight: 12 },
   sheetTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.ink,
   },
   sheetSubtitle: {
     marginTop: 4,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
   closeBtn: {
@@ -1103,7 +1103,7 @@ const styles = StyleSheet.create({
     borderColor: BRAND.borderStrong,
   },
   labelChipText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.inkSoft,
   },
   labelChipTextActive: { color: BRAND.onDark },
@@ -1113,7 +1113,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     lineHeight: 20,
     color: BRAND.ink,
     backgroundColor: BRAND.surface,

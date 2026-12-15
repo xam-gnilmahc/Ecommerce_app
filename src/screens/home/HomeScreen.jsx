@@ -8,7 +8,6 @@ import {
   FlatList,
   ScrollView,
   RefreshControl,
-  StatusBar,
   Modal,
   Pressable,
 } from 'react-native';
@@ -18,7 +17,7 @@ import {
 } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
-import { BRAND, BRAND_TEXT, SHADOWS } from '../../theme';
+import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ProductCard from '../../components/domain/ProductCard';
 import { ProductCardSkeleton } from '../../components/common/Skeletons';
@@ -178,7 +177,7 @@ const Home = () => {
   const HomeHeader = (
     <View style={styles.header}>
       <Image
-        source={require('../../assets/uom-logo.png')}
+        source={require('../../assets/brand-logo.png')}
         style={styles.logo}
         resizeMode="contain"
       />
@@ -260,7 +259,6 @@ const Home = () => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={BRAND.background} />
       {HomeHeader}
 
       {productLoading ? (
@@ -306,14 +304,15 @@ const Home = () => {
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
+          ListFooterComponent={
+            loadingMore ? (
+              <View style={styles.loadingMore}>
+                <ProductCardSkeleton compact />
+              </View>
+            ) : null
+          }
         />
       )}
-
-      {loadingMore ? (
-        <View style={styles.loadingMore}>
-          <ProductCardSkeleton compact />
-        </View>
-      ) : null}
 
       <Modal
         visible={filterOpen}
@@ -442,7 +441,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  logo: { width: 72, height: 18 },
+  // Brand mark in the header. Square-ish, so both sides are set.
+  logo: { width: 44, height: 34 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   // Visual size stays small. The hitSlop in the JSX makes the real tap 52px.
   iconBtn: {
@@ -471,16 +471,16 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
     flexGrow: 1,
   },
-  sectionCount: { fontSize: BRAND_TEXT.xs, color: BRAND.muted },
+  sectionCount: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.muted },
   empty: { alignItems: 'center', paddingVertical: 60 },
   emptyText: {
     marginTop: 12,
     color: BRAND.muted,
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
   },
   emptyBtn: { marginTop: 16, paddingVertical: 8, paddingHorizontal: 16 },
   emptyBtnText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
     textDecorationLine: 'underline',
   },
@@ -508,12 +508,12 @@ const styles = StyleSheet.create({
   },
   downloadTitle: {
     color: BRAND.ink,
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     marginBottom: 3,
   },
   downloadText: {
     color: BRAND.muted,
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     lineHeight: 19,
   },
   storeRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   },
   storeText: {
     color: BRAND.ink,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     marginLeft: 6,
   },
   backdrop: {
@@ -563,14 +563,14 @@ const styles = StyleSheet.create({
   },
   sheetHeaderText: { flex: 1, paddingRight: 12 },
   sheetTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.ink,
   },
   sheetSubtitle: {
     marginTop: 4,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
   closeBtn: {
@@ -590,7 +590,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   groupTitle: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -605,8 +605,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  groupBadgeText: { fontSize: 11, color: '#FFFFFF', fontWeight: '600' },
-  groupEmpty: { fontSize: BRAND_TEXT.sm, color: BRAND.muted },
+  groupBadgeText: { fontFamily: FONT, fontSize: 12, color: '#FFFFFF', fontWeight: '600' },
+  groupEmpty: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.muted },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     borderWidth: 1,
@@ -619,7 +619,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   chipActive: { backgroundColor: BRAND.ink, borderColor: BRAND.ink },
-  chipText: { fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
+  chipText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
   chipTextActive: { color: '#FFFFFF' },
   sheetFooter: {
     flexDirection: 'row',
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   clearBtnDisabled: { opacity: 0.5 },
-  clearText: { fontSize: BRAND_TEXT.sm, color: BRAND.ink },
+  clearText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.ink },
   clearTextDisabled: { color: BRAND.muted },
   applyBtn: {
     flex: 1,
@@ -652,7 +652,7 @@ const styles = StyleSheet.create({
   },
   applyText: {
     color: '#FFFFFF',
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
   },

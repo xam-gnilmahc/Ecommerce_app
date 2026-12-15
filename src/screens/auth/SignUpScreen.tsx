@@ -1,5 +1,5 @@
 import React, { useState, useContext } from 'react';
-import { ActivityIndicator, Text, TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useNavigation, NavigationProp } from '@react-navigation/native';
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
@@ -8,6 +8,7 @@ import { useForm, Controller } from 'react-hook-form';
 import {
   AuthField,
   AuthScreen,
+  AuthSubmitArrow,
   authStyles,
 } from '../../components/common/AuthScreen';
 import { BRAND } from '../../theme';
@@ -71,7 +72,7 @@ export default function SignUp() {
         rules={{ required: true }}
         render={({ field: { onChange, value } }) => (
           <AuthField
-            icon="person-outline"
+            testID="signup-name"
             placeholder="Full name"
             autoCapitalize="words"
             value={value}
@@ -88,7 +89,7 @@ export default function SignUp() {
         rules={{ required: true }}
         render={({ field: { onChange, value } }) => (
           <AuthField
-            icon="mail-outline"
+            testID="signup-email"
             placeholder="Email"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -107,7 +108,7 @@ export default function SignUp() {
         rules={{ required: true }}
         render={({ field: { onChange, value } }) => (
           <AuthField
-            icon="lock-closed-outline"
+            testID="signup-password"
             placeholder="Password (min. 6 characters)"
             secureTextEntry={!showPassword}
             value={value}
@@ -116,36 +117,32 @@ export default function SignUp() {
             onSubmitEditing={handleSubmit(onSubmit)}
             accessibilityLabel="Password"
             right={
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={authStyles.eyeBtn}
-                accessibilityLabel={
-                  showPassword ? 'Hide password' : 'Show password'
-                }
-              >
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={20}
-                  color={BRAND.muted}
+              <View style={authStyles.fieldActions}>
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={authStyles.eyeBtn}
+                  testID="signup-password-toggle"
+                  accessibilityLabel={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={BRAND.muted}
+                  />
+                </TouchableOpacity>
+                <AuthSubmitArrow
+                  onPress={handleSubmit(onSubmit)}
+                  loading={loading}
+                  testID="signup-submit"
+                  accessibilityLabel="Create account"
                 />
-              </TouchableOpacity>
+              </View>
             }
           />
         )}
       />
-
-      <TouchableOpacity
-        style={[authStyles.primaryBtn, loading && authStyles.btnDisabled]}
-        onPress={handleSubmit(onSubmit)}
-        disabled={loading}
-        activeOpacity={0.9}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={authStyles.primaryBtnText}>Create account</Text>
-        )}
-      </TouchableOpacity>
 
       <Text style={authStyles.switchText}>
         Already have an account?{' '}

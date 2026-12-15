@@ -6,15 +6,16 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
-  StatusBar,
   useWindowDimensions,
   Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation } from '@react-navigation/native';
+import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useNotifications } from '../../queries/useNotificationQueries';
 import RenderHtml from 'react-native-render-html';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { NotificationSkeleton } from '../../components/common/Skeletons';
 import { EmptyState } from '../../components/common';
 import { formatDate, formatTime, isSameDay } from '../../utils/format';
@@ -69,6 +70,8 @@ const AnimatedNotification = React.memo(
     bodyWidth: number;
     animatedIndexes: React.MutableRefObject<Set<number>>;
   }) => {
+    const navigation = useNavigation<any>();
+
     useEffect(() => {
       if (!fadeAnim || animatedIndexes.current.has(index)) return;
       Animated.timing(fadeAnim, {
@@ -82,10 +85,21 @@ const AnimatedNotification = React.memo(
     }, [fadeAnim, index]);
 
     const unread = isSameDay(item.created_at);
+    // Rows tied to an order open it; the rest stay plain (no dead taps).
+    const canOpenOrder = item.order_id > 0;
 
     return (
       <Animated.View style={{ opacity: fadeAnim ?? 1 }}>
-        <TouchableOpacity style={styles.row} activeOpacity={0.7}>
+        <TouchableOpacity
+          style={styles.row}
+          activeOpacity={canOpenOrder ? 0.7 : 1}
+          disabled={!canOpenOrder}
+          onPress={
+            canOpenOrder
+              ? () => navigation.navigate('OrderDetail', { id: item.order_id })
+              : undefined
+          }
+        >
           <View style={styles.rowIcon}>
             <Ionicons name={typeIcon(item.type)} size={18} color={BRAND.ink} />
           </View>
@@ -118,6 +132,7 @@ const AnimatedNotification = React.memo(
 
 const NotificationScreen = () => {
   const { width } = useWindowDimensions();
+  const tabBarHeight = useBottomTabBarHeight();
 
   const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
     useNotifications();
@@ -171,8 +186,6 @@ const NotificationScreen = () => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <StatusBar barStyle="dark-content" backgroundColor={BRAND.background} />
-
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Notifications</Text>
         {!loading && notifications.length > 0 && (
@@ -195,7 +208,11 @@ const NotificationScreen = () => {
           maxToRenderPerBatch={6}
           windowSize={7}
           updateCellsBatchingPeriod={50}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            // Clear the floating tab bar so the last row is never under it.
+            { paddingBottom: tabBarHeight + 24 },
+          ]}
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           showsVerticalScrollIndicator={false}
@@ -239,7 +256,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BRAND.border,
   },
   headerTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '400',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -255,7 +272,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 6,
   },
-  countText: { fontSize: 11, color: BRAND.ink },
+  countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   skeletonWrap: {
     width: '100%',
     maxWidth: 640,
@@ -267,7 +284,6 @@ const styles = StyleSheet.create({
     maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: 20,
-    paddingBottom: 40,
     flexGrow: 1,
   },
   footerLoader: { marginVertical: 12 },
@@ -305,13 +321,13 @@ const styles = StyleSheet.create({
     backgroundColor: BRAND.success,
   },
   typeText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     fontWeight: '600',
     color: BRAND.ink,
   },
-  time: { fontSize: 11, color: BRAND.muted },
+  time: { fontFamily: FONT, fontSize: 12, color: BRAND.muted },
   empty: {
     flex: 1,
     alignItems: 'center',
@@ -329,12 +345,12 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   emptyTitle: {
-    fontSize: BRAND_TEXT.lg,
+    fontFamily: FONT, fontSize: BRAND_TEXT.lg,
     color: BRAND.ink,
     marginBottom: 4,
   },
   emptyHint: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.muted,
     textAlign: 'center',
   },

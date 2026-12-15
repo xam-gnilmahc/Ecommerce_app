@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 
 type Props = {
   title: string;
@@ -25,10 +25,10 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   title: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.ink,
   },
-  count: { fontSize: BRAND_TEXT.xs, color: BRAND.muted },
+  count: { fontFamily: FONT, fontSize: BRAND_TEXT.xs, color: BRAND.muted },
 });
