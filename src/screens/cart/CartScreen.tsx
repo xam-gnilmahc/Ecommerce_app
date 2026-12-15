@@ -1,4 +1,4 @@
-import React, { useContext } from 'react';
+import React, { useContext, useRef } from 'react';
 import {
   RefreshControl,
   ScrollView,
@@ -18,7 +18,7 @@ import {
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { CartRowSkeleton } from '../../components/common/Skeletons';
-import { EmptyState, ScreenWrapper } from '../../components/common';
+import { EmptyState, FadeInRow, ScreenWrapper } from '../../components/common';
 import { CartItemRow } from '../../components/domain';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRefreshOnFocus } from '../../hooks/useRefreshOnFocus';
@@ -32,6 +32,18 @@ const CartScreen = () => {
   const { data, isPending, refetch } = useCart();
   const cartItems = data ?? [];
   const loading = isPending && !data;
+
+  // rows fade in once, one after the other; the set resets when the shown
+  // cart items change
+  const fadeSeen = useRef<Set<number>>(new Set());
+  const listKey = cartItems
+    .map((item: any) => `${item.id}:${item.quantity}`)
+    .join(',');
+  const listGen = useRef(listKey);
+  if (listGen.current !== listKey) {
+    listGen.current = listKey;
+    fadeSeen.current = new Set();
+  }
 
   const updateQuantity = useUpdateCartQuantity();
   const removeItemMutation = useRemoveCartItem();
@@ -133,15 +145,16 @@ const CartScreen = () => {
           ]}
           refreshControl={refreshControl}
         >
-          {cartItems.map((item: any) => (
-            <CartItemRow
-              key={item.id}
-              item={item}
-              busy={busyItemId === item.id}
-              onDecrease={() => changeQuantity(item, -1)}
-              onIncrease={() => changeQuantity(item, 1)}
-              onRemove={() => removeItem(item)}
-            />
+          {cartItems.map((item: any, index: number) => (
+            <FadeInRow key={item.id} index={index} seen={fadeSeen}>
+              <CartItemRow
+                item={item}
+                busy={busyItemId === item.id}
+                onDecrease={() => changeQuantity(item, -1)}
+                onIncrease={() => changeQuantity(item, 1)}
+                onRemove={() => removeItem(item)}
+              />
+            </FadeInRow>
           ))}
         </ScrollView>
       )}

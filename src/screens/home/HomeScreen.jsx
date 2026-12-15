@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -30,8 +30,9 @@ import {
 } from '../../queries/useHomeQueries';
 import { queryKeys } from '../../queries/queryKeys';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
-import { SectionHeader } from '../../components/common';
+import { SectionHeader, FadeInRow } from '../../components/common';
 import { pluralizeItems } from '../../utils/format';
+import { useAuth } from '../../context/AuthContext';
 
 const FALLBACK_BRAND = 'Apple';
 const EMPTY_FILTERS = { categories: [], brands: [] };
@@ -45,6 +46,13 @@ const Home = () => {
   const [filterOpen, setFilterOpen] = useState(false);
   const navigation = useNavigation();
   const queryClient = useQueryClient();
+  const { user } = useAuth();
+
+  // header profile shortcut: photo if any, else the first letter of the name.
+  // AuthContext.refreshUser updates the user after a new photo upload, so
+  // this avatar changes without a remount.
+  const hasPhoto = !!user?.profile && user.profile.startsWith('http');
+  const initial = (user?.name || user?.email || 'U').trim().charAt(0).toUpperCase();
 
   const hasFilters = filters.categories.length > 0 || filters.brands.length > 0;
   const selectedCount = draft.categories.length + draft.brands.length;
@@ -75,6 +83,16 @@ const Home = () => {
   );
 
   const mode = hasFilters ? 'filter' : showRecent ? 'recent' : 'brand';
+
+  // rows fade in once, one after the other, like the notification list;
+  // the set restarts when the shown list changes (filter or source)
+  const fadeSeen = useRef(new Set());
+  const listKey = hasFilters ? JSON.stringify(filters) : mode;
+  const listGen = useRef(listKey);
+  if (listGen.current !== listKey) {
+    listGen.current = listKey;
+    fadeSeen.current = new Set();
+  }
 
   const products = useMemo(() => {
     if (mode === 'filter') return filteredQuery.data ?? [];
@@ -182,22 +200,25 @@ const Home = () => {
       <View style={styles.headerActions}>
         <TouchableOpacity
           style={styles.iconBtn}
-          onPress={openFilters}
+          onPress={() => navigation.navigate('History')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel="Filter products"
+          accessibilityLabel="Notifications"
         >
-          <Ionicons name="options-outline" size={20} color={BRAND.ink} />
-          {hasFilters && <View pointerEvents="none" style={styles.filterDot} />}
+          <Ionicons name="notifications-outline" size={22} color={BRAND.ink} />
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.iconBtn}
-          onPress={() => navigation.navigate('Search')}
+          style={styles.avatarBtn}
+          onPress={() => navigation.navigate('Profile')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel="Search products"
+          accessibilityLabel="Profile"
         >
-          <Ionicons name="search-outline" size={20} color={BRAND.ink} />
+          {hasPhoto ? (
+            <Image source={{ uri: user.profile }} style={styles.avatarImage} />
+          ) : (
+            <Text style={styles.avatarText}>{initial}</Text>
+          )}
         </TouchableOpacity>
       </View>
     </View>
@@ -210,14 +231,16 @@ const Home = () => {
     : 'Products';
 
   const renderProduct = useCallback(
-    ({ item }) => (
-      <ProductCard
-        id={item.id}
-        name={item.name}
-        banner_url={item.banner_url}
-        rating={item.rating}
-        amount={item.amount}
-      />
+    ({ item, index }) => (
+      <FadeInRow index={index} seen={fadeSeen}>
+        <ProductCard
+          id={item.id}
+          name={item.name}
+          banner_url={item.banner_url}
+          rating={item.rating}
+          amount={item.amount}
+        />
+      </FadeInRow>
     ),
     [],
   );
@@ -311,6 +334,17 @@ const Home = () => {
           }
         />
       )}
+
+      <TouchableOpacity
+        style={styles.filterFab}
+        onPress={openFilters}
+        activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Filter products"
+      >
+        <Ionicons name="options-outline" size={22} color={BRAND.ink} />
+        {hasFilters && <View pointerEvents="none" style={styles.filterDot} />}
+      </TouchableOpacity>
 
       <Modal
         visible={filterOpen}
@@ -438,6 +472,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    backgroundColor: 'red',
   },
   // logo, nearly square so both sides are set
   logo: { width: 44, height: 34 },
@@ -453,13 +488,46 @@ const styles = StyleSheet.create({
   },
   filterDot: {
     position: 'absolute',
-    top: 7,
-    right: 7,
+    top: 9,
+    right: 9,
     width: 6,
     height: 6,
     borderRadius: 3,
     backgroundColor: BRAND.ink,
   },
+  // flat round button on the left, at the middle height of the screen; no shadow
+  filterFab: {
+    position: 'absolute',
+    left: 12,
+    top: '50%',
+    marginTop: -22,
+    zIndex: 10,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // profile shortcut in the header: round, 36px box
+  avatarBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    marginLeft: 4,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: { width: '100%', height: '100%' },
+  avatarText: {
+    fontFamily: FONT,
+    fontSize: 14,
+    fontWeight: '500',
+    color: BRAND.ink,
+  },
+
   listContent: {
     width: '100%',
     maxWidth: 640,

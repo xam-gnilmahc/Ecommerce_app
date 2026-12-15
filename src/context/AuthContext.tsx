@@ -42,6 +42,7 @@ export type AuthContextType = {
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   logout: () => Promise<void>;
   restoreSession: () => Promise<void>;
+  refreshUser: () => Promise<User | null>;
 };
 
 export const AuthContext = createContext<AuthContextType>({
@@ -55,6 +56,7 @@ export const AuthContext = createContext<AuthContextType>({
   requestPasswordReset: async () => ({ error: 'Not implemented' }),
   logout: async () => {},
   restoreSession: async () => {},
+  refreshUser: async () => null,
 });
 
 // any screen can ask "who is signed in?" with this
@@ -230,6 +232,23 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
+  // Re-read the current user row. Used after a profile update so every screen
+  // that reads useAuth().user (Home avatar, Profile) shows the new data.
+  const refreshUser = useCallback(async (): Promise<User | null> => {
+    if (!user) return null;
+    try {
+      let row = user.id ? await usersApi.findById(user.id) : null;
+      if (!row && user.email) row = await usersApi.findByEmail(user.email);
+      if (row) {
+        setUser(row);
+        return row;
+      }
+    } catch {
+      // Keep the user we already have.
+    }
+    return null;
+  }, [user]);
+
   // sign out in the login service; clean up the phone either way
   const logout = useCallback(async () => {
     try {
@@ -252,6 +271,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       requestPasswordReset,
       logout,
       restoreSession,
+      refreshUser,
     }),
     [
       user,
@@ -262,6 +282,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       requestPasswordReset,
       logout,
       restoreSession,
+      refreshUser,
     ],
   );
 

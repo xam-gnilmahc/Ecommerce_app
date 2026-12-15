@@ -16,7 +16,7 @@ import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import ProductCard from '../../components/domain/ProductCard';
 import { ProductCardSkeleton } from '../../components/common/Skeletons';
 import { useSearchProducts } from '../../queries/useProductQueries';
-import { EmptyState } from '../../components/common';
+import { EmptyState, FadeInRow } from '../../components/common';
 import { useDebounce } from '../../hooks/useDebounce';
 import { readJson, removeKey, writeJson } from '../../utils/storage';
 
@@ -90,16 +90,26 @@ const Search = () => {
     removeKey(SEARCH_HISTORY_KEY);
   };
 
+  // rows fade in once, one after the other; the set resets for a new search
+  const fadeSeen = useRef<Set<number>>(new Set());
+  const listGen = useRef(term);
+  if (listGen.current !== term) {
+    listGen.current = term;
+    fadeSeen.current = new Set();
+  }
+
   // rows are memoized, so a new result set doesn't rebuild every row
   const renderItem = useCallback(
-    ({ item }: { item: any }) => (
-      <ProductCard
-        id={item.id}
-        name={item.name}
-        banner_url={item.banner_url}
-        rating={item.rating}
-        amount={item.amount}
-      />
+    ({ item, index }: { item: any; index: number }) => (
+      <FadeInRow index={index} seen={fadeSeen}>
+        <ProductCard
+          id={item.id}
+          name={item.name}
+          banner_url={item.banner_url}
+          rating={item.rating}
+          amount={item.amount}
+        />
+      </FadeInRow>
     ),
     [],
   );

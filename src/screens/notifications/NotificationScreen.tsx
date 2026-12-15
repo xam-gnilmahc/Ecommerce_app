@@ -1,23 +1,24 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import {
   View,
   Text,
   FlatList,
   TouchableOpacity,
   ActivityIndicator,
+  RefreshControl,
   StyleSheet,
   useWindowDimensions,
-  Animated,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import { useNotifications } from '../../queries/useNotificationQueries';
+import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import RenderHtml from 'react-native-render-html';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { NotificationSkeleton } from '../../components/common/Skeletons';
-import { EmptyState } from '../../components/common';
+import { EmptyState, FadeInRow } from '../../components/common';
 import { formatDate, formatTime, isSameDay } from '../../utils/format';
 
 type NotificationItem = {
@@ -59,37 +60,18 @@ const Separator = () => <View style={styles.separator} />;
 const AnimatedNotification = React.memo(
   ({
     item,
-    index,
-    fadeAnim,
     bodyWidth,
-    animatedIndexes,
   }: {
     item: NotificationItem;
-    index: number;
-    fadeAnim?: Animated.Value;
     bodyWidth: number;
-    animatedIndexes: React.MutableRefObject<Set<number>>;
   }) => {
     const navigation = useNavigation<any>();
-
-    useEffect(() => {
-      if (!fadeAnim || animatedIndexes.current.has(index)) return;
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 400,
-        delay: Math.min(index, 8) * 60,
-        useNativeDriver: true,
-      }).start();
-      animatedIndexes.current.add(index);
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [fadeAnim, index]);
 
     const unread = isSameDay(item.created_at);
     // rows tied to an order open it; the rest aren't tappable
     const canOpenOrder = item.order_id > 0;
 
     return (
-      <Animated.View style={{ opacity: fadeAnim ?? 1 }}>
         <TouchableOpacity
           style={styles.row}
           activeOpacity={canOpenOrder ? 0.7 : 1}
@@ -125,7 +107,6 @@ const AnimatedNotification = React.memo(
             />
           </View>
         </TouchableOpacity>
-      </Animated.View>
     );
   },
 );
@@ -134,8 +115,14 @@ const NotificationScreen = () => {
   const { width } = useWindowDimensions();
   const tabBarHeight = useBottomTabBarHeight();
 
-  const { data, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useNotifications();
+  const {
+    data,
+    isPending,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    refetch,
+  } = useNotifications();
 
   const notifications = React.useMemo(
     () => (data?.pages ?? []).flat() as NotificationItem[],
@@ -144,16 +131,11 @@ const NotificationScreen = () => {
   const loading = isPending && !data;
   const loadingMore = isFetchingNextPage;
 
-  const fadeAnimRef = useRef<Animated.Value[]>([]);
-  const animatedIndexes = useRef<Set<number>>(new Set());
+  // pull down on the list to get the newest notifications
+  const { refreshing, onRefresh } = usePullToRefresh(refetch);
 
-  // one fade value per row, reused as the list grows
-  const fadeAnims = React.useMemo(() => {
-    while (fadeAnimRef.current.length < notifications.length) {
-      fadeAnimRef.current.push(new Animated.Value(0));
-    }
-    return fadeAnimRef.current;
-  }, [notifications.length]);
+  // rows fade in once, one after the other, using the shared FadeInRow
+  const fadeSeen = useRef<Set<number>>(new Set());
 
   // rows cap at 640 like the rest of the app; RenderHtml needs the text
   // column's real pixel width or long messages overflow the row
@@ -175,13 +157,9 @@ const NotificationScreen = () => {
     item: NotificationItem;
     index: number;
   }) => (
-    <AnimatedNotification
-      item={item}
-      index={index}
-      fadeAnim={fadeAnims[index]}
-      bodyWidth={bodyWidth}
-      animatedIndexes={animatedIndexes}
-    />
+    <FadeInRow index={index} seen={fadeSeen}>
+      <AnimatedNotification item={item} bodyWidth={bodyWidth} />
+    </FadeInRow>
   );
 
   return (
@@ -216,6 +194,13 @@ const NotificationScreen = () => {
           onEndReached={handleLoadMore}
           onEndReachedThreshold={0.5}
           showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={[BRAND.ink]}
+            />
+          }
           ItemSeparatorComponent={Separator}
           ListFooterComponent={
             loadingMore ? (

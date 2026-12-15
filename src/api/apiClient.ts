@@ -82,6 +82,11 @@ export async function apiRequest<T>(
   // token is in memory after sign-in; auth:false calls skip it and use the anon key
   const token = options.auth === false ? null : getAccessToken();
 
+  // file uploads send FormData; fetch sets the multipart boundary itself, so
+  // we must not add a Content-Type header and must not JSON.stringify it
+  const isFormData =
+    typeof FormData !== 'undefined' && options.body instanceof FormData;
+
   const headers: Record<string, string> = {
     // Supabase turns away any request that does not carry this key.
     apikey: String(setting.SUPABASE_KEY || ''),
@@ -90,7 +95,7 @@ export async function apiRequest<T>(
     // reads and the password reset working while nobody is signed in.
     Authorization: `Bearer ${token || setting.SUPABASE_KEY}`,
     // only when sending data; a plain GET has no body
-    ...(options.body !== undefined
+    ...(options.body !== undefined && !isFormData
       ? { 'Content-Type': 'application/json' }
       : {}),
     // PostgREST reports how many rows matched in the Content-Range header,
@@ -108,7 +113,11 @@ export async function apiRequest<T>(
       method: options.method ?? 'GET',
       headers,
       body:
-        options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        options.body === undefined
+          ? undefined
+          : isFormData
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
     });
   } catch {
     throw createError('Network request failed. Check your connection.', {

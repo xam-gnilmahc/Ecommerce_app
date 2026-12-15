@@ -6,6 +6,11 @@ export type ProductFilterKey = {
 export const queryKeys = {
   recentlyViewed: ['recentlyViewed'] as const,
 
+  user: {
+    all: ['user'] as const,
+    current: (userId: string) => ['user', userId] as const,
+  },
+
   products: {
     all: ['products'] as const,
     brand: (brand: string) => ['products', 'brand', brand] as const,

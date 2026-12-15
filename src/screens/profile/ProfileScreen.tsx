@@ -1,8 +1,19 @@
 import React, { useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
+import { launchImageLibrary } from 'react-native-image-picker';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
+import { useUpdateProfilePicture } from '../../queries/useProfileQueries';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { AppButton, ScreenWrapper } from '../../components/common';
 
@@ -21,9 +32,48 @@ const ProfileScreen = () => {
   const { user, logout } = useAuth();
   const tabBarHeight = useBottomTabBarHeight();
   const [signingOut, setSigningOut] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const updateProfilePicture = useUpdateProfilePicture();
 
   const initials = getInitials(user?.name, user?.email);
   const hasPhoto = !!user?.profile && user.profile.startsWith('http');
+
+  // open the phone photo library, then upload the chosen picture. The new
+  // URL is saved on the user row and the auth user is refreshed on success.
+  const pickPhoto = async () => {
+    if (uploading) return;
+    try {
+      const result = await launchImageLibrary({
+        mediaType: 'photo',
+        selectionLimit: 1,
+      });
+      if (result.didCancel) return;
+      if (result.errorCode) {
+        Alert.alert(
+          'Could not open photos',
+          result.errorMessage || 'Try again in a moment.',
+        );
+        return;
+      }
+      const asset = result.assets?.[0];
+      if (!asset?.uri) return;
+
+      setUploading(true);
+      await updateProfilePicture.mutateAsync({
+        uri: asset.uri,
+        type: asset.type,
+        fileName: asset.fileName,
+        fileSize: asset.fileSize,
+      });
+    } catch (error: any) {
+      Alert.alert(
+        'Could not update photo',
+        error?.message || 'Try again in a moment.',
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const signOut = async () => {
     setSigningOut(true);
@@ -57,7 +107,14 @@ const ProfileScreen = () => {
         ]}
       >
         <View style={styles.card}>
-          <View style={styles.avatar}>
+          <TouchableOpacity
+            style={styles.avatar}
+            onPress={pickPhoto}
+            disabled={uploading}
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+            accessibilityState={{ disabled: uploading, busy: uploading }}
+          >
             {hasPhoto ? (
               <Image
                 source={{ uri: user!.profile }}
@@ -66,7 +123,12 @@ const ProfileScreen = () => {
             ) : (
               <Text style={styles.avatarText}>{initials}</Text>
             )}
-          </View>
+            {uploading && (
+              <View style={styles.avatarLoading}>
+                <ActivityIndicator color={BRAND.ink} />
+              </View>
+            )}
+          </TouchableOpacity>
 
           <Text style={styles.name} numberOfLines={1}>
             {user?.name?.trim() || 'Member'}
@@ -158,6 +220,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   avatarImage: { width: '100%', height: '100%' },
+  avatarLoading: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   avatarText: {
     fontFamily: FONT, fontSize: 32,
     fontWeight: '500',

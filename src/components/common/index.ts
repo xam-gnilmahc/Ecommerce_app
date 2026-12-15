@@ -6,6 +6,7 @@ export { SectionHeader } from './SectionHeader';
 export { AuthScreen, AuthField, AuthSubmitArrow, authStyles } from './AuthScreen';
 export { default as OfflineBanner } from './OfflineBanner';
 export { default as AnimatedSplashScreen } from './AnimatedSplashScreen';
+export { default as FadeInRow } from './FadeInRow';
 export {
   SkeletonBlock,
   ProductCardSkeleton,

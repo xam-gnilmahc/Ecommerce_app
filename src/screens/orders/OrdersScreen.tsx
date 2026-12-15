@@ -17,7 +17,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useOrders } from '../../queries/useOrderQueries';
 import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
 import { OrderListSkeleton } from '../../components/common/Skeletons';
-import { EmptyState, ScreenWrapper } from '../../components/common';
+import { EmptyState, FadeInRow, ScreenWrapper } from '../../components/common';
 import { OrderStatusBadge, PriceTag } from '../../components/domain';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRefreshOnFocus } from '../../hooks/useRefreshOnFocus';
@@ -79,6 +79,18 @@ const OrdersScreen = () => {
     [orders, statusFilter],
   );
 
+  // rows fade in once, one after the other; the set resets when the filter
+  // or the shown list changes
+  const fadeSeen = useRef<Set<number>>(new Set());
+  const listKey = `${statusFilter ?? 'all'}-${filteredOrders
+    .map((order: any) => order.id)
+    .join(',')}`;
+  const listGen = useRef(listKey);
+  if (listGen.current !== listKey) {
+    listGen.current = listKey;
+    fadeSeen.current = new Set();
+  }
+
   const hasFilter = statusFilter !== null;
   const draftLabel =
     sheetOptions.find(option => option.slug === draftStatus)?.label ?? 'All';
@@ -108,7 +120,7 @@ const OrdersScreen = () => {
   useRefreshOnFocus(refetch);
 
   const renderItem = useCallback(
-    ({ item }: { item: any }) => {
+    ({ item, index }: { item: any; index: number }) => {
       const items = item.order_items || [];
       const itemCount = items.length;
       const totalQty = items.reduce(
@@ -117,13 +129,14 @@ const OrdersScreen = () => {
       );
 
       return (
-        <TouchableOpacity
-          style={styles.orderRow}
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('OrderDetail', { id: item.id })}
-          accessibilityRole="button"
-          accessibilityLabel={`Order ${item.tracking_number || item.id}`}
-        >
+        <FadeInRow index={index} seen={fadeSeen}>
+          <TouchableOpacity
+            style={styles.orderRow}
+            activeOpacity={0.9}
+            onPress={() => navigation.navigate('OrderDetail', { id: item.id })}
+            accessibilityRole="button"
+            accessibilityLabel={`Order ${item.tracking_number || item.id}`}
+          >
           <View style={styles.itemImage}>
             {items.length > 0 ? (
               <Image
@@ -169,7 +182,8 @@ const OrdersScreen = () => {
           <View style={styles.itemPrice}>
             <PriceTag value={item.total_amount} style={styles.amountText} />
           </View>
-        </TouchableOpacity>
+          </TouchableOpacity>
+        </FadeInRow>
       );
     },
     [navigation],
