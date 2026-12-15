@@ -8,7 +8,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
 
@@ -106,7 +106,7 @@ const styles = StyleSheet.create({
   ghost: { backgroundColor: 'transparent' },
   disabled: { opacity: 0.45 },
   label: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     fontWeight: '500',
     letterSpacing: 0.8,
     textTransform: 'uppercase',

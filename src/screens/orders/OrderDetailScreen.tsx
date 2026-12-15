@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRoute } from '@react-navigation/native';
 import { useOrderDetail } from '../../queries/useOrderQueries';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { OrderDetailSkeleton } from '../../components/common/Skeletons';
 import { AppHeader, EmptyState, ScreenWrapper } from '../../components/common';
@@ -193,14 +193,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   title: {
-    fontSize: 20,
+    fontFamily: FONT, fontSize: 20,
     fontWeight: '600',
     color: BRAND.ink,
     flex: 1,
     paddingRight: 12,
   },
   meta: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
     marginBottom: 16,
   },
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     marginTop: 26,
   },
   sectionTitle: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -237,16 +237,16 @@ const styles = StyleSheet.create({
   itemImageImg: { width: '100%', height: '100%' },
   itemInfo: { flex: 1, paddingHorizontal: 12 },
   itemName: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.ink,
     marginBottom: 2,
   },
   itemQty: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
   itemTotal: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     fontWeight: '500',
     color: BRAND.ink,
   },
@@ -259,11 +259,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   totalLabel: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.muted,
   },
   totalValue: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
   },
   totalLineGrand: {
@@ -276,17 +276,17 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
   totalLabelGrand: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     color: BRAND.ink,
   },
   totalValueGrand: {
-    fontSize: 16,
+    fontFamily: FONT, fontSize: 16,
     fontWeight: '600',
     color: BRAND.ink,
   },
   bodyText: {
     flex: 1,
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.inkSoft,
     lineHeight: 21,
   },
@@ -297,7 +297,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   mono: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
     letterSpacing: 1,
   },
@@ -322,13 +322,13 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   paymentLabel: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
     color: BRAND.muted,
   },
   paymentValue: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
   },
 });

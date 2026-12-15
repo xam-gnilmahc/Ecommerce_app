@@ -9,6 +9,7 @@ import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import {
   AuthField,
   AuthScreen,
+  AuthSubmitArrow,
   authStyles,
 } from '../../components/common/AuthScreen';
 import { BRAND } from '../../theme';
@@ -83,16 +84,6 @@ export default function Login() {
         <Text style={authStyles.socialTextPrimary}>Continue with Google</Text>
       </TouchableOpacity>
 
-      <TouchableOpacity
-        style={[authStyles.socialBtn, authStyles.socialSecondary]}
-        onPress={loginWithGoogle}
-        disabled={googleLoading}
-        activeOpacity={0.85}
-      >
-        <Ionicons name="logo-apple" size={20} color={BRAND.ink} />
-        <Text style={authStyles.socialTextSecondary}>Continue with Apple</Text>
-      </TouchableOpacity>
-
       <View style={authStyles.divider}>
         <View style={authStyles.dividerLine} />
         <Text style={authStyles.dividerText}>or</Text>
@@ -105,7 +96,7 @@ export default function Login() {
         rules={{ required: true }}
         render={({ field: { onChange, value } }) => (
           <AuthField
-            icon="mail-outline"
+            testID="login-email"
             placeholder="Email"
             keyboardType="email-address"
             autoCapitalize="none"
@@ -124,7 +115,7 @@ export default function Login() {
         rules={{ required: true }}
         render={({ field: { onChange, value } }) => (
           <AuthField
-            icon="lock-closed-outline"
+            testID="login-password"
             placeholder="Password"
             secureTextEntry={!showPassword}
             value={value}
@@ -133,19 +124,28 @@ export default function Login() {
             onSubmitEditing={handleSubmit(onSubmit)}
             accessibilityLabel="Password"
             right={
-              <TouchableOpacity
-                onPress={() => setShowPassword(!showPassword)}
-                style={authStyles.eyeBtn}
-                accessibilityLabel={
-                  showPassword ? 'Hide password' : 'Show password'
-                }
-              >
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={20}
-                  color={BRAND.muted}
+              <View style={authStyles.fieldActions}>
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={authStyles.eyeBtn}
+                  testID="login-password-toggle"
+                  accessibilityLabel={
+                    showPassword ? 'Hide password' : 'Show password'
+                  }
+                >
+                  <Ionicons
+                    name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                    size={20}
+                    color={BRAND.muted}
+                  />
+                </TouchableOpacity>
+                <AuthSubmitArrow
+                  onPress={handleSubmit(onSubmit)}
+                  loading={loading}
+                  testID="login-submit"
+                  accessibilityLabel="Sign in"
                 />
-              </TouchableOpacity>
+              </View>
             }
           />
         )}
@@ -153,19 +153,6 @@ export default function Login() {
 
       <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
         <Text style={authStyles.link}>Lost your password?</Text>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={[authStyles.primaryBtn, loading && authStyles.btnDisabled]}
-        onPress={handleSubmit(onSubmit)}
-        disabled={loading}
-        activeOpacity={0.9}
-      >
-        {loading ? (
-          <ActivityIndicator color="#fff" />
-        ) : (
-          <Text style={authStyles.primaryBtnText}>Sign in</Text>
-        )}
       </TouchableOpacity>
 
       <Text style={authStyles.switchText}>

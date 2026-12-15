@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { ProductDetailSkeleton } from '../../components/common/Skeletons';
 import {
   AppButton,
@@ -22,7 +22,7 @@ import {
   ScreenWrapper,
 } from '../../components/common';
 import { addRecentlyViewed } from '../../utils/recentlyViewed';
-import { fitSize, useNaturalSize } from '../../utils/imageSize';
+import { cachedFit, fitSize, prefetchSize, useNaturalSize } from '../../utils/imageSize';
 import { formatCurrency } from '../../utils/format';
 import { getImageUrl } from '../../utils/imageUrl';
 import {
@@ -70,6 +70,12 @@ const ProductDetail = () => {
 
   const [mainImage, setMainImage] = useState('');
   const busyRef = useRef(false);
+
+  // Warm size probes for the whole gallery so fits are ready without a
+  // visible re-fit jump when an image (or a thumbnail pick) appears.
+  useEffect(() => {
+    images.forEach(img => prefetchSize(img.url));
+  }, [images]);
 
   // Remember this product for Home, and refresh the list when it loads.
   useEffect(() => {
@@ -150,7 +156,7 @@ const ProductDetail = () => {
   // Gallery tile geometry, mirrored from styles.imageFrame so the photo can
   // be capped at its natural resolution (no blurry upscaling).
   const contentW = Math.min(winWidth, 640) - 40;
-  const frameH = Math.min(contentW, 400);
+  const frameH = Math.min(contentW, 340);
   const natural = useNaturalSize(mainImage || undefined);
   const fit = natural
     ? fitSize(natural.w, natural.h, contentW - 32, frameH - 32)
@@ -194,11 +200,15 @@ const ProductDetail = () => {
           >
             <View style={styles.imageFrame}>
               {mainImage ? (
-                <Image
-                  source={{ uri: mainImage }}
-                  style={[styles.image, fit]}
-                  resizeMode="contain"
-                />
+                // Same rule as the card: no default-box frame first, so the
+                // photo never pops from one size to another.
+                fit ? (
+                  <Image
+                    source={{ uri: mainImage }}
+                    style={[styles.image, fit]}
+                    resizeMode="contain"
+                  />
+                ) : null
               ) : (
                 <Ionicons name="image-outline" size={26} color={BRAND.muted} />
               )}
@@ -228,7 +238,7 @@ const ProductDetail = () => {
                     >
                       <Image
                         source={{ uri: img.url }}
-                        style={styles.thumbImage}
+                        style={[styles.thumbImage, cachedFit(img.url, 48, 48) ?? undefined]}
                         resizeMode="contain"
                       />
                     </TouchableOpacity>
@@ -362,7 +372,7 @@ const styles = StyleSheet.create({
   imageFrame: {
     width: '100%',
     aspectRatio: 1,
-    maxHeight: 400,
+    maxHeight: 340,
     borderRadius: 14,
     overflow: 'hidden',
     alignItems: 'center',
@@ -379,7 +389,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  counterText: { fontSize: 11, color: BRAND.muted, letterSpacing: 0.3 },
+  counterText: { fontFamily: FONT, fontSize: 12, color: BRAND.muted, letterSpacing: 0.3 },
   thumbs: { paddingVertical: 12, gap: 8 },
   thumb: {
     width: 56,
@@ -401,7 +411,7 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   category: {
-    fontSize: 10,
+    fontFamily: FONT, fontSize: 10,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
@@ -409,16 +419,16 @@ const styles = StyleSheet.create({
   ratingRow: { flexDirection: 'row', alignItems: 'center' },
   ratingText: {
     marginLeft: 4,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.ink,
   },
   reviewText: {
     marginLeft: 4,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     color: BRAND.muted,
   },
   title: {
-    fontSize: 22,
+    fontFamily: FONT, fontSize: 24,
     fontWeight: '500',
     color: BRAND.ink,
     lineHeight: 28,
@@ -429,7 +439,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 12,
   },
-  price: { fontSize: 22, fontWeight: '600', color: BRAND.ink },
+  price: { fontFamily: FONT, fontSize: 24, fontWeight: '600', color: BRAND.ink },
   stockPill: {
     backgroundColor: BRAND.surface,
     borderRadius: 999,
@@ -437,7 +447,7 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   stockPillText: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     fontWeight: '500',
     color: BRAND.success,
   },
@@ -446,14 +456,14 @@ const styles = StyleSheet.create({
   stockTextWait: { color: BRAND.muted },
   section: { marginTop: 26 },
   sectionLabel: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 1,
     textTransform: 'uppercase',
     color: BRAND.muted,
     marginBottom: 10,
   },
   description: {
-    fontSize: BRAND_TEXT.base,
+    fontFamily: FONT, fontSize: BRAND_TEXT.base,
     lineHeight: 24,
     color: BRAND.inkSoft,
   },
@@ -466,25 +476,25 @@ const styles = StyleSheet.create({
     borderBottomColor: BRAND.border,
   },
   specLabel: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.muted,
     paddingRight: 16,
   },
   specValue: {
     flex: 1,
     textAlign: 'right',
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
   },
   shipRow: { flexDirection: 'row', marginTop: 12 },
   shipTextWrap: { flex: 1, paddingLeft: 10 },
   shipTitle: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.ink,
     marginBottom: 2,
   },
   shipText: {
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     lineHeight: 19,
     color: BRAND.muted,
   },

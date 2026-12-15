@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import * as Animatable from 'react-native-animatable';
 import Ionicons from 'react-native-vector-icons/Ionicons';
+import { FONT } from '../theme';
 
 const { width } = Dimensions.get('window');
 
@@ -141,7 +142,7 @@ const styles = StyleSheet.create({
   },
   toastText: {
     flex: 1,
-    fontSize: 14,
+    fontFamily: FONT, fontSize: 14,
     lineHeight: 20,
     fontWeight: '400',
     color: '#000000',

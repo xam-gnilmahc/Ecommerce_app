@@ -18,4 +18,16 @@ buildscript {
     }
 }
 
+// Workaround: lintVital crashes with "Unexpected lint invalid arguments"
+// inside some library modules (netinfo). Must be registered BEFORE the
+// rootproject plugin below (it force-evaluates :app during apply).
+gradle.beforeProject { p ->
+    p.plugins.withId('com.android.application') {
+        p.extensions.getByName('android').lint.checkReleaseBuilds = false
+    }
+    p.plugins.withId('com.android.library') {
+        p.extensions.getByName('android').lint.checkReleaseBuilds = false
+    }
+}
+
 apply plugin: "com.facebook.react.rootproject"

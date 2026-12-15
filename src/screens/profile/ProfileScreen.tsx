@@ -3,7 +3,7 @@ import { Alert, Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { AppButton, ScreenWrapper } from '../../components/common';
 
 const getInitials = (name?: string, email?: string): string => {
@@ -37,7 +37,7 @@ const ProfileScreen = () => {
 
   // A stray tap must not end the session.
   const confirmSignOut = () => {
-    Alert.alert('Sign out?', 'You will need to sign in again to use UOM.', [
+    Alert.alert('Sign out?', 'You will need to sign in again to use the app.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Sign out', style: 'destructive', onPress: signOut },
     ]);
@@ -69,7 +69,7 @@ const ProfileScreen = () => {
           </View>
 
           <Text style={styles.name} numberOfLines={1}>
-            {user?.name?.trim() || 'UOM member'}
+            {user?.name?.trim() || 'Member'}
           </Text>
 
           <View style={styles.emailRow}>
@@ -124,7 +124,7 @@ const styles = StyleSheet.create({
     borderBottomColor: BRAND.border,
   },
   headerTitle: {
-    fontSize: BRAND_TEXT.md,
+    fontFamily: FONT, fontSize: BRAND_TEXT.md,
     fontWeight: '400',
     letterSpacing: 0.8,
     textTransform: 'uppercase',
@@ -159,14 +159,14 @@ const styles = StyleSheet.create({
   },
   avatarImage: { width: '100%', height: '100%' },
   avatarText: {
-    fontSize: 28,
+    fontFamily: FONT, fontSize: 32,
     fontWeight: '500',
     letterSpacing: 1,
     color: BRAND.ink,
   },
   name: {
     marginTop: 16,
-    fontSize: BRAND_TEXT.lg,
+    fontFamily: FONT, fontSize: BRAND_TEXT.lg,
     fontWeight: '500',
     color: BRAND.ink,
     textAlign: 'center',
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   email: {
     marginLeft: 6,
-    fontSize: BRAND_TEXT.sm,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
     color: BRAND.muted,
   },
   divider: {
@@ -195,14 +195,14 @@ const styles = StyleSheet.create({
   },
   metaItem: { flex: 1 },
   metaLabel: {
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     letterSpacing: 0.8,
     textTransform: 'uppercase',
     color: BRAND.muted,
     marginBottom: 4,
   },
   metaValue: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.ink,
   },
   signOutWrap: {
@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
   },
   hint: {
     marginTop: 12,
-    fontSize: BRAND_TEXT.xs,
+    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
     lineHeight: 18,
     color: BRAND.muted,
     textAlign: 'center',

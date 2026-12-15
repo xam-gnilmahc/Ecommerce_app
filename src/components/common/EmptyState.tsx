@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
-import { BRAND, BRAND_TEXT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { AppButton } from './AppButton';
 
 type Props = {
@@ -71,13 +71,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   title: {
-    fontSize: BRAND_TEXT.lg,
+    fontFamily: FONT, fontSize: BRAND_TEXT.lg,
     color: BRAND.ink,
     textAlign: 'center',
   },
   titleSpaced: { marginBottom: 4 },
   hint: {
-    fontSize: BRAND_TEXT.body,
+    fontFamily: FONT, fontSize: BRAND_TEXT.body,
     color: BRAND.muted,
     textAlign: 'center',
     marginBottom: 22,
