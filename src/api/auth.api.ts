@@ -1,8 +1,7 @@
 import { supabase } from './supabaseClient';
 
-// Supabase Auth owns session persistence, token refresh and the auth lock.
-// These thin wrappers keep every auth call in one place, so no screen talks to
-// the auth service directly.
+// Thin wrappers so every auth call goes through one place; Supabase Auth owns
+// sessions, refresh and the auth lock.
 export const authApi = {
   getSession: async () => {
     const { data, error } = await supabase.auth.getSession();

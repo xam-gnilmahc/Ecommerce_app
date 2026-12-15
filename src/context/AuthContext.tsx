@@ -1,14 +1,7 @@
-// This file keeps track of who is signed in.
-// Products, the cart and orders do not live here. Those live in TanStack Query.
-//
-// A sign in can start in three places:
-//   1. Email and password  -> authApi.signIn
-//   2. Google              -> authApi.signInWithIdToken
-//   3. Opening the app     -> authApi.getSession reads the saved session
-// Making a new account does not sign the user in. They sign in after.
-//
-// There is no token refresh. The access token has a long life, set in
-// Supabase. When it ends, the user signs in again.
+// Tracks who is signed in. Products, cart and orders live in TanStack Query,
+// not here. Sign-in starts via email/password, Google id token, or getSession
+// on app open. Creating an account does not sign the user in. No token
+// refresh: when the long-lived Supabase access token ends, sign in again.
 import React, {
   createContext,
   useCallback,
@@ -28,7 +21,7 @@ import { User, DecodedToken } from '../types/auth';
 
 export type AuthResult = { error: string | null };
 
-// The only part of a Supabase session this file needs.
+// the only part of a Supabase session this file needs
 type SessionResult = {
   session: { access_token?: string } | null;
   error: string | null;
@@ -64,11 +57,10 @@ export const AuthContext = createContext<AuthContextType>({
   restoreSession: async () => {},
 });
 
-// Any screen can ask "who is signed in?" with this.
+// any screen can ask "who is signed in?" with this
 export const useAuth = () => useContext(AuthContext);
 
-// Read the details inside a login token. If the token is broken, return
-// nothing instead of crashing.
+// read the login token; a broken token returns null instead of crashing
 const decode = (token: string): DecodedToken | null => {
   try {
     return jwt_decode<DecodedToken>(token);
@@ -77,22 +69,22 @@ const decode = (token: string): DecodedToken | null => {
   }
 };
 
-// Build the simple user object we show on screen, from the token.
+// build the simple user object we show on screen, from the token; no
+// profile pic comes from the login anymore
 const userFromToken = (decoded: DecodedToken): User => ({
   id: decoded.sub,
   email: decoded.email,
   name: decoded.user_metadata?.full_name || '',
-  profile: decoded.user_metadata?.avatar_url || '',
 });
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
-  // The signed-in user. Empty means "not signed in".
+  // signed-in user; null means not signed in
   const [user, setUser] = useState<User | null>(null);
-  // True while the app checks for a saved session. The splash stays up then.
+  // true while checking for a saved session, so the splash stays up
   const [loading, setLoading] = useState(true);
-  // The id of the current user. We compare it to catch a real user change.
+  // id of the current user; compared to catch a real user change
   const userIdRef = useRef<string | null>(null);
-  // Wipe everything a user could see, so the next person starts clean.
+  // wipe everything the next person on this phone could see
   const clearSession = useCallback(() => {
     setAccessToken(null);
     setUser(null);
@@ -100,17 +92,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     queryClient.clear();
   }, []);
 
-  // The API client runs outside React, so it cannot sign anyone out itself.
-  // When the server answers 401 (token no longer valid), it calls back here
-  // and the session is cleared — RootNavigator then shows the login screen.
+  // the api client runs outside React and can't sign anyone out itself, so
+  // on a 401 it calls back here and we clear the session; RootNavigator then
+  // shows the login screen
   useEffect(() => {
     setOnUnauthorized(() => clearSession());
     return () => setOnUnauthorized(null);
   }, [clearSession]);
 
-  // Read the user's profile row in the background. If it is missing, make one.
-  // If this fails (no internet, or the database says no), keep the simple
-  // user we built from the token. The app still works.
+  // load the profile row in the background, creating one if missing. If it
+  // fails (offline, or the database says no), keep the token-built user;
+  // the app still works
   const syncProfile = useCallback(async (decoded: DecodedToken) => {
     try {
       const existing = await usersApi.findByEmail(decoded.email);
@@ -122,7 +114,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         id: decoded.sub,
         email: decoded.email,
         name: decoded.user_metadata?.full_name || '',
-        profile: decoded.user_metadata?.avatar_url || '',
       });
       if (created) setUser(created);
     } catch {
@@ -130,8 +121,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  // Turn a token into the current session: keep the token, show the user,
-  // and then load the full profile.
+  // turn a token into the current session: keep the token, show the user,
+  // then load the full profile
   const applySession = useCallback(
     (token: string | null) => {
       const decoded = token ? decode(token) : null;
@@ -142,7 +133,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
       setAccessToken(token);
 
-      // If a different person signs in, do not show the last person's data.
+      // don't show the last person's data if a different user signs in
       if (userIdRef.current && userIdRef.current !== decoded.sub) {
         queryClient.clear();
       }
@@ -154,7 +145,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [clearSession, syncProfile],
   );
 
-  // Read the session saved on the phone, and make it the current session.
+  // read the session saved on the phone and make it the current session
   const restoreSession = useCallback(async () => {
     setLoading(true);
     try {
@@ -167,15 +158,14 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [applySession, clearSession]);
 
-  // First thing the app does: look for a saved session.
-  // This is why a signed-in user stays signed in after they close the app.
-  // It runs one time only, not on every screen change.
+  // first thing the app does: look for a saved session, so a signed-in user
+  // stays signed in after closing the app. Runs once, not on every screen change
   useEffect(() => {
     restoreSession();
   }, [restoreSession]);
 
-  // One shared path for email login and Google login.
-  // Both get a session the same way, so we write the steps once.
+  // one shared path for email login and Google login; both get a session
+  // the same way, so the steps are written once
   const runAuthCall = useCallback(
     async (call: () => Promise<SessionResult>, fallback: string) => {
       try {
@@ -184,7 +174,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (session?.access_token) applySession(session.access_token);
         return { error: null };
       } catch (error: any) {
-        // No internet is a real message for the user, so keep it.
+        // no internet is a real message for the user, so keep it
         if (error?.isOffline) return { error: error.message };
         return { error: fallback };
       }
@@ -192,7 +182,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [applySession],
   );
 
-  // Sign in with email and password.
+  // sign in with email and password
   const login = useCallback(
     (email: string, password: string) =>
       runAuthCall(
@@ -202,8 +192,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [runAuthCall],
   );
 
-  // Sign in with Google. The app gets an id token, and we give it to the
-  // login service to start the session.
+  // sign in with Google: the app has an id token, we hand it to the login
+  // service to start the session
   const loginWithGoogleIdToken = useCallback(
     (idToken: string) =>
       runAuthCall(
@@ -213,7 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [runAuthCall],
   );
 
-  // Make a new account. This does not sign the user in. They sign in after.
+  // make a new account; this does not sign the user in, they sign in after
   const signUp = useCallback(
     async (name: string, email: string, password: string) => {
       try {
@@ -227,7 +217,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     [],
   );
 
-  // Send a reset link, but only when the email belongs to an account.
+  // send a reset link, but only when the email belongs to an account
   const requestPasswordReset = useCallback(async (email: string) => {
     try {
       const account = await usersApi.findByEmailId(email);
@@ -240,7 +230,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, []);
 
-  // Sign out in the login service. Whatever happens, clean the phone too.
+  // sign out in the login service; clean up the phone either way
   const logout = useCallback(async () => {
     try {
       await authApi.signOut();
@@ -249,7 +239,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
   }, [clearSession]);
 
-  // Everything a screen can use through useAuth().
+  // everything a screen can use through useAuth()
   const value = useMemo(
     () => ({
       user,

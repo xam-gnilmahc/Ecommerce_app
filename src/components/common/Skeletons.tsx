@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import { BRAND } from '../../theme';
 
-// One pulse for every block, so the whole screen breathes together.
+// one shared pulse so every block on the screen blinks together
 const usePulse = () => {
   const value = useRef(new Animated.Value(0.45)).current;
 
@@ -58,7 +58,7 @@ export const SkeletonBlock = ({
   />
 );
 
-// One product row in a list: photo, type line, name and price.
+// one product row: photo, type line, name and price
 export const ProductCardSkeleton = ({ compact }: { compact?: boolean }) => {
   const opacity = usePulse();
   return (
@@ -90,7 +90,7 @@ export const ProductCardSkeleton = ({ compact }: { compact?: boolean }) => {
   );
 };
 
-// One row in the bag: small photo, name, price and a quantity box.
+// one row in the bag: small photo, name, price and a quantity box
 export const CartRowSkeleton = () => {
   const opacity = usePulse();
   return (
@@ -117,8 +117,8 @@ export const CartRowSkeleton = () => {
   );
 };
 
-// Product details: gallery tile, title, price row and section lines —
-// mirrors the real screen so nothing jumps when the data arrives.
+// product detail: gallery tile, title, price row and section lines, matching
+// the real screen so nothing jumps when the data arrives
 export const ProductDetailSkeleton = () => {
   const opacity = usePulse();
   const { width } = useWindowDimensions();
@@ -191,8 +191,8 @@ export const ProductDetailSkeleton = () => {
   );
 };
 
-// Order detail: ref + status pill, item rows, totals and payment blocks —
-// mirrors the real screen.
+// order detail: ref + status pill, item rows, totals and payment blocks,
+// matching the real screen
 export const OrderDetailSkeleton = () => {
   const opacity = usePulse();
   return (
@@ -260,7 +260,7 @@ export const OrderDetailSkeleton = () => {
   );
 };
 
-// Notifications list: icon circle, label and message lines per row.
+// notifications list: icon circle, label and message lines per row
 export const NotificationSkeleton = () => {
   const opacity = usePulse();
   return (
@@ -318,15 +318,15 @@ export const OrderListSkeleton = () => {
   );
 };
 
-// Checkout: order summary, shipping address and the payment card — mirrors
-// the real screen section by section so nothing jumps when the data lands.
+// checkout: order summary, shipping address and the payment card, matching
+// the real screen section by section so nothing jumps when the data lands
 export const CheckoutSkeleton = ({
   itemCount = 2,
   addressCount = 2,
 }: {
-  /** Summary rows to draw: the real screen shows up to three. */
+  /** summary rows to draw; the real screen shows up to three */
   itemCount?: number;
-  /** Address cards to draw while the list is still loading. */
+  /** address cards to draw while the list is still loading */
   addressCount?: number;
 }) => {
   const opacity = usePulse();

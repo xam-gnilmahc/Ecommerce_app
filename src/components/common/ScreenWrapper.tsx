@@ -20,7 +20,7 @@ type Props = {
   edges?: ('top' | 'right' | 'bottom' | 'left')[];
 };
 
-// Safe area + status bar + optional scroll with pull-to-refresh.
+// safe-area wrapper: status bar inset plus optional scroll with pull-to-refresh
 export const ScreenWrapper = ({
   children,
   scroll = false,

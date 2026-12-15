@@ -35,13 +35,13 @@ import {
 } from './types';
 
 type Props = {
-  /** Total to charge in cents: subtotal plus shipping. */
+  /** In cents: subtotal plus shipping. */
   amountCents: number;
-  /** Product lines, shown in the section like the web store shows them. */
+  /** Product lines, shown the way the web store shows them. */
   lineItems: ExpressLineItem[];
-  /** Set while the order is being saved, or when the checkout is not ready. */
+  /** Set while the order is saving, or when checkout isn't ready. */
   disabled?: boolean;
-  /** Why the button is blocked, shown under it so the tap is never a mystery. */
+  /** Why the button is blocked, shown under it. */
   disabledReason?: string | null;
   /** Buyer email, prefilled into the sheet for Link lookup. */
   email?: string;
@@ -50,9 +50,9 @@ type Props = {
 };
 
 /**
- * Express checkout block: one button opens the prepared Stripe sheet, which
- * holds every method Stripe offers — Google Pay, Link, card and the rest.
- * The order is saved after Stripe reports success.
+ * Express checkout: one button opens the prepared Stripe sheet, which holds
+ * every method Stripe offers (Google Pay, Link, card and the rest). The order
+ * is saved after Stripe reports success.
  */
 const ExpressCheckout = ({
   amountCents,
@@ -68,8 +68,8 @@ const ExpressCheckout = ({
 
   /** Client secret of the prepared intent, or null while not ready. */
   const [clientSecret, setClientSecret] = useState<string | null>(null);
-  // Starts true when there is something to charge, so the button never shows
-  // a ready-looking label for one frame before the effect prepares the sheet.
+  // starts true when there is something to charge, so the button never shows
+  // a ready-looking label for a frame before the sheet is prepared
   const [preparing, setPreparing] = useState(amountCents > 0);
   const [prepareFailed, setPrepareFailed] = useState(false);
   /** True while the sheet is charging the payment. */
@@ -78,14 +78,14 @@ const ExpressCheckout = ({
   const [prepareAttempt, setPrepareAttempt] = useState(0);
 
   /**
-   * Synchronous guard: setState alone is async, so two taps in the same frame
-   * would both pass the `busy` check and open the sheet twice.
+   * Guard against double-taps: setState is async, so two taps in the same
+   * frame would both pass the `busy` check and open the sheet twice.
    */
   const busyRef = useRef(false);
 
   /**
-   * The prepare effect reads the toast through a ref so a toast (or a network
-   * blip that changes `offline`) never re-runs it and creates a second intent.
+   * The prepare effect reads the toast through a ref so a toast (or an
+   * offline change) never re-runs it and creates a second intent.
    */
   const showResponseRef = useRef(showResponse);
   useEffect(() => {
@@ -98,8 +98,8 @@ const ExpressCheckout = ({
   const ready = Boolean(clientSecret) && !blocked;
 
   /**
-   * Prepare the sheet: ask the store for an intent, then give it to Stripe.
-   * Runs when the cart total changes, so the sheet always shows the right sum.
+   * Ask the store for an intent, then give it to Stripe. Runs when the cart
+   * total changes, so the sheet always shows the right sum.
    */
   useEffect(() => {
     let active = true;
@@ -126,17 +126,17 @@ const ExpressCheckout = ({
         const { error } = await initPaymentSheet({
           merchantDisplayName: EXPRESS_MERCHANT_NAME,
           paymentIntentClientSecret: secret,
-          // Prefill the buyer email so Link can look up their account.
+          // prefill the buyer email so Link can look up their account
           ...(email ? { defaultBillingDetails: { email } } : {}),
           link: { display: LinkDisplay.AUTOMATIC },
           // Google Pay inside the sheet: Stripe confirms the wallet itself,
-          // so the bank page works there when the card needs a sign-in.
+          // so the bank page works there when the card needs a sign-in
           googlePay: {
             merchantCountryCode: EXPRESS_COUNTRY,
             testEnv: true,
             currencyCode : EXPRESS_CURRENCY,
           },
-          // Put the wallets above the card form in the sheet.
+          // wallets above the card form in the sheet
           paymentMethodOrder: ['link', 'card', 'google_pay'],
           allowsDelayedPaymentMethods: false,
         });
@@ -168,16 +168,15 @@ const ExpressCheckout = ({
 
   /**
    * Stripe keeps the open sheet and its intent in the native layer. After a
-   * failure that sheet is closed and the intent can be dead, so the next tap
-   * must not present it again. Drop the secret and let the prepare step fetch
-   * a fresh intent, so a second tap always starts clean.
+   * failure the sheet is closed and the intent can be dead, so drop the
+   * secret and let prepare fetch a fresh one; the next tap starts clean.
    */
   const resetIntent = useCallback(() => {
     setClientSecret(null);
     setPrepareAttempt(attempt => attempt + 1);
   }, []);
 
-  /** One button: open the prepared sheet, then save the order. */
+  /** Open the prepared sheet, then save the order. */
   const pay = useCallback(async () => {
     if (!clientSecret || busyRef.current || blocked) return;
     busyRef.current = true;
@@ -185,7 +184,7 @@ const ExpressCheckout = ({
 
     try {
       const { error } = await presentPaymentSheet();
-      // Closing the sheet is the customer's choice, not a failure.
+      // user closed the sheet, not an error
       if (error?.code === 'Canceled') return;
       if (error) throw new ExpressPaymentError(error.message);
 
@@ -198,7 +197,7 @@ const ExpressCheckout = ({
         );
       }
 
-      // Never save an order for money that was not captured.
+      // never save an order for money that was not captured
       assertPaid(paymentIntent);
 
       await onAuthorized({
@@ -210,8 +209,8 @@ const ExpressCheckout = ({
         error instanceof Error
           ? error.message
           : 'Payment could not be completed. Please try again.';
-      // The sheet is gone or the intent is used up. Throw it away, so the
-      // next tap prepares a new one instead of failing on the old sheet.
+      // the sheet is gone or the intent is used up; throw it away so the
+      // next tap prepares a new one instead of failing on the old sheet
       resetIntent();
       showResponse(message, 'error');
     } finally {

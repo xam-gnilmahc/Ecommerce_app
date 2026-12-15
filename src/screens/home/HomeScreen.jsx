@@ -36,7 +36,7 @@ import { pluralizeItems } from '../../utils/format';
 const FALLBACK_BRAND = 'Apple';
 const EMPTY_FILTERS = { categories: [], brands: [] };
 
-// Kept outside the screen, so the list does not rebuild the key each render.
+// kept outside so the list doesn't recreate it each render
 const keyExtractor = item => String(item.id);
 
 const Home = () => {
@@ -92,7 +92,7 @@ const Home = () => {
 
   const loadingMore = brandQuery.isFetchingNextPage;
 
-  // Brands shown in the filter sheet depend on the chosen categories, like the web store.
+  // brand list in the sheet follows the chosen categories, same as the web store
   const brandsForCategories = useCallback(
     categories => {
       if (!categories || categories.length === 0) {
@@ -120,8 +120,8 @@ const Home = () => {
 
   const { refreshing, onRefresh } = usePullToRefresh(refreshHome);
 
-  // Home is a tab. When it comes back into view, pick up newly viewed items.
-  // TanStack Query refetches on reconnect by itself, so no extra listener.
+  // refetch recently viewed when the tab comes back into view;
+  // reconnect refetch is already handled by TanStack Query
   useFocusEffect(
     useCallback(() => {
       queryClient.invalidateQueries({ queryKey: queryKeys.recentlyViewed });
@@ -144,8 +144,7 @@ const Home = () => {
           ? list.filter(v => v !== value)
           : [...list, value],
       };
-      // Keep only brands that are still visible for the new category set,
-      // so hidden selections never count toward "Apply (N)".
+      // drop brands hidden by the new categories so they don't count toward "Apply (N)"
       if (key === 'categories') {
         const allowed = new Set(brandsForCategories(next.categories));
         next.brands = next.brands.filter(b => allowed.has(b));
@@ -164,8 +163,7 @@ const Home = () => {
     setFilterOpen(false);
   };
 
-  // Clears the sheet selection only. Applied filters change on "Apply",
-  // so a stray tap never throws away the current results.
+  // clears the sheet only; applied filters change on "Apply", so a stray tap keeps current results
   const resetDraft = () => setDraft(EMPTY_FILTERS);
 
   const clearFilters = () => {
@@ -441,10 +439,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  // Brand mark in the header. Square-ish, so both sides are set.
+  // logo, nearly square so both sides are set
   logo: { width: 44, height: 34 },
   headerActions: { flexDirection: 'row', alignItems: 'center' },
-  // Visual size stays small. The hitSlop in the JSX makes the real tap 52px.
+  // 40px box; hitSlop in the JSX makes the real tap 52px
   iconBtn: {
     width: 40,
     height: 40,

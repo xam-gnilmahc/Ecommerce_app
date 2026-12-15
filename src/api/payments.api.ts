@@ -17,7 +17,7 @@ export type ExpressIntent = {
   error?: string;
 };
 
-// The Stripe edge function uses the anon key on purpose, like the web store.
+// The Stripe edge function uses the anon key, same as the web store.
 export const paymentsApi = {
   // Same endpoint the web store calls for its Express Checkout section.
   createExpressIntent: (payload: ExpressIntentPayload) =>

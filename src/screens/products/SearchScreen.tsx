@@ -28,8 +28,8 @@ const Search = () => {
 
   const [searchText, setSearchText] = useState('');
   const [history, setHistory] = useState<string[]>([]);
-  // The committed term. TanStack Query caches it by key, so a repeat search
-  // is instant and typing never fires a request per character.
+  // committed term; TanStack caches it by key, so repeat searches are
+  // instant and typing never fires a request per character
   const [term, setTerm] = useState('');
 
   const { data, isFetching } = useSearchProducts(term);
@@ -37,7 +37,7 @@ const Search = () => {
   const searched = term.length > 0;
   const loading = isFetching;
 
-  // Typing waits 350 ms before it becomes a search.
+  // wait 350 ms after typing before it becomes a search
   const debouncedText = useDebounce(searchText, 350);
   useEffect(() => {
     setTerm(debouncedText.trim());
@@ -52,7 +52,7 @@ const Search = () => {
     setHistory(list);
   }, []);
 
-  // Mirrors state into a ref so a quick second search never reads a stale list.
+  // mirror state into a ref so a quick second search never reads a stale list
   const saveHistory = useCallback((value: string) => {
     const next = [value, ...historyRef.current.filter(h => h !== value)].slice(
       0,
@@ -90,7 +90,7 @@ const Search = () => {
     removeKey(SEARCH_HISTORY_KEY);
   };
 
-  // Rows are memoized, so a new result set does not rebuild every row.
+  // rows are memoized, so a new result set doesn't rebuild every row
   const renderItem = useCallback(
     ({ item }: { item: any }) => (
       <ProductCard

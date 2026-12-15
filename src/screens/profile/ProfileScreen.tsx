@@ -28,14 +28,14 @@ const ProfileScreen = () => {
   const signOut = async () => {
     setSigningOut(true);
     try {
-      // AuthContext signs out and clears the TanStack cache.
+      // AuthContext handles the sign-out and clears the TanStack cache
       await logout();
     } finally {
       setSigningOut(false);
     }
   };
 
-  // A stray tap must not end the session.
+  // confirm first so a stray tap doesn't end the session
   const confirmSignOut = () => {
     Alert.alert('Sign out?', 'You will need to sign in again to use the app.', [
       { text: 'Cancel', style: 'cancel' },

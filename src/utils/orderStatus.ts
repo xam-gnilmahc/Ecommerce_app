@@ -1,7 +1,7 @@
 import { BRAND } from '../theme';
 
-// Status colours shared by the orders list and the order detail screen,
-// so a status always looks the same on both.
+// Status colours shared by the orders list and detail screen so they always
+// match.
 export const STATUS_COLOR: Record<string, string> = {
   pending: '#9A5B00',
   confirmed: '#3D4A63',
@@ -29,8 +29,8 @@ export const statusSlug = (status?: string) =>
     .toLowerCase()
     .replace(/\s+/g, '-');
 
-// Lifecycle order, so status chips on the Orders screen read left to right
-// the way an order actually moves (Pending → … → Delivered / Cancelled).
+// Lifecycle order so status chips on the Orders screen read left to right
+// (Pending → … → Delivered / Cancelled).
 export const STATUS_ORDER = [
   'pending',
   'confirmed',

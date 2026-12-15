@@ -7,10 +7,9 @@ type Props = {
 };
 
 /**
- * Opening animation of the app, about one second in total:
- * the brand mark turns in from a small tilt while it grows, gives one soft
- * breath, then the whole screen fades out into the app.
- * It is quick on purpose: the customer should not wait on a splash.
+ * Opening animation, about one second: the mark turns in from a tilt while
+ * it grows, gives one soft breath, then the screen fades out into the app.
+ * Kept quick so nobody waits on a splash.
  */
 const AnimatedSplashScreen = ({ onFinish }: Props) => {
   const insets = useSafeAreaInsets();
@@ -28,7 +27,7 @@ const AnimatedSplashScreen = ({ onFinish }: Props) => {
     let holdTimer: ReturnType<typeof setTimeout> | undefined;
     const loops: Animated.CompositeAnimation[] = [];
 
-    // Step 1: the mark turns in and grows to its true size.
+    // step 1: the mark turns in and grows to its real size
     const entrance = Animated.parallel([
       Animated.timing(markOpacity, {
         toValue: 1,
@@ -66,7 +65,7 @@ const AnimatedSplashScreen = ({ onFinish }: Props) => {
     entrance.start(({ finished }) => {
       if (!finished || cancelled) return;
 
-      // Step 2: one calm breath so the mark does not sit dead still.
+      // step 2: one breath so the mark does not sit dead still
       const breathe = Animated.loop(
         Animated.sequence([
           Animated.timing(breath, {
@@ -86,7 +85,7 @@ const AnimatedSplashScreen = ({ onFinish }: Props) => {
       loops.push(breathe);
       breathe.start();
 
-      // Step 3: leave for the app.
+      // step 3: leave for the app
       holdTimer = setTimeout(() => {
         if (cancelled) return;
         loops.forEach(loop => loop.stop());
@@ -126,13 +125,13 @@ const AnimatedSplashScreen = ({ onFinish }: Props) => {
     exitScale,
   ]);
 
-  // A small tilt at the start, straightened by the end of the turn-in.
+  // starts tilted, straightens out by the end of the turn-in
   const rotate = markTilt.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '-10deg'],
   });
 
-  // The breath lifts the mark by a hair, never enough to look jumpy.
+  // the breath lifts the mark by a hair, never enough to look jumpy
   const liftedScale = Animated.multiply(
     markScale,
     breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.04] }),
@@ -181,8 +180,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  // The black cut of the brand mark. The picture is 1600x1248, so the sides
-  // keep that shape and the edges stay sharp.
+  // brand mark picture is 1600x1248; these dimensions keep that shape so
+  // the edges stay sharp
   mark: {
     width: 220,
     height: 171,

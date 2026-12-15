@@ -22,21 +22,19 @@ const AppContent = () => {
   const [splashDone, setSplashDone] = useState(false);
 
   const showSplash = loading || !splashDone;
-  // Stable identity: a new closure here would restart the splash animation
-  // on every AppContent re-render (e.g. when `loading` flips).
+  // stable identity: a new closure here restarts the splash animation on
+  // every AppContent re-render (e.g. when `loading` flips)
   const handleSplashFinish = useCallback(() => setSplashDone(true), []);
 
   return (
     <>
       <RootNavigator />
       <OfflineBanner />
-      {/* Single source of truth for the status bar. Mounted once, so it always
-          wins the RN StatusBar stack — screens no longer fight it and flash
-          white on top of the splash. `translucent` stays false (the
-          default) on purpose: flipping it when the splash ends resized the
-          Android window and jumped every screen, including the tab bar. The
-          splash itself is white, so the status bar keeps dark icons from the
-          very first frame. */}
+      {/* Mounted once as the single source of truth for the status bar, so
+          screens don't fight it and flash white over the splash. translucent
+          stays false: flipping it when the splash ended resized the Android
+          window and jumped every screen. The splash is white, so the bar
+          keeps dark icons from the very first frame. */}
       <StatusBar
         barStyle="dark-content"
         backgroundColor={BRAND.background}
@@ -54,7 +52,7 @@ const App = () => {
       GoogleSignin.configure({
         webClientId: setting.WEB_CLIENT_ID,
         // v16 needs an iOS client id when GoogleService-Info.plist is absent.
-       // iosClientId: setting.WEB_CLIENT_ID,
+        iosClientId: setting.WEB_CLIENT_ID,
         offlineAccess: false,
       });
     } catch (error) {
@@ -63,15 +61,15 @@ const App = () => {
   }, []);
 
   return (
-    // initialMetrics gives correct insets on the very first frame — without
+    // initialMetrics gives correct insets on the very first frame; without
     // it the tab bar rendered at 44px (insets 0) then jumped to its real
-    // height after the native layout pass.
+    // height after the native layout pass
     <SafeAreaProvider initialMetrics={initialWindowMetrics}>
       <QueryClientProvider client={queryClient}>
         <StripeProvider
           publishableKey={String(setting.STRIPE_PUBLISHABLE_KEY || '')}
-          // Stripe README: "required for 3D Secure and bank redirects" —
-          // this is how the authentication flow returns to the app.
+          // Stripe README: required for 3D Secure and bank redirects, i.e.
+          // how the authentication flow returns to the app
           urlScheme="myecommerceapp"
         >
           <AuthProvider>

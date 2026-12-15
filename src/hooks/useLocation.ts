@@ -1,4 +1,4 @@
-// hook/useLocation.ts - REAL LOCATION VERSION
+// useLocation hook: real GPS location + reverse geocode.
 import { useState } from 'react';
 import { Platform, PermissionsAndroid } from 'react-native';
 import Geolocation from '@react-native-community/geolocation';
@@ -19,9 +19,7 @@ export const useLocation = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // -------------------------------------------
-  // ASK PERMISSION
-  // -------------------------------------------
+  // Ask for location permission
   const requestLocationPermission = async (): Promise<boolean> => {
     if (Platform.OS === 'android') {
       const granted = await PermissionsAndroid.request(
@@ -32,9 +30,7 @@ export const useLocation = () => {
     return true;
   };
 
-  // -------------------------------------------
-  // REAL REVERSE GEOCODE (GOOGLE API)
-  // -------------------------------------------
+  // Real reverse geocode (Google API)
   const reverseGeocode = async (
     lat: number,
     lng: number,
@@ -74,9 +70,7 @@ export const useLocation = () => {
     }
   };
 
-  // -------------------------------------------
-  // GET CURRENT LOCATION
-  // -------------------------------------------
+  // Get the current location
   const getCurrentLocation = async () => {
     setLoading(true);
     setError(null);

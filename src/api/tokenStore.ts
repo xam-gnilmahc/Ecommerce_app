@@ -1,5 +1,5 @@
-// Holds the current access token in memory, so the API client never has to
-// await AsyncStorage on every request. AuthContext is the only writer.
+// Access token held in memory so the API client skips AsyncStorage on every
+// request. AuthContext is the only writer.
 let accessToken: string | null = null;
 
 export const setAccessToken = (token: string | null) => {
@@ -8,9 +8,8 @@ export const setAccessToken = (token: string | null) => {
 
 export const getAccessToken = (): string | null => accessToken;
 
-// Called by the API client when the server rejects our token (401). The API
-// client lives outside React, so it cannot clear the session itself — this
-// callback is the wire back to AuthContext, which registers it on mount.
+// Called by the API client on 401. It lives outside React, so this callback
+// is how it reaches AuthContext (registered on mount) to clear the session.
 let onUnauthorized: (() => void) | null = null;
 
 export const setOnUnauthorized = (cb: (() => void) | null) => {

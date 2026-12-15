@@ -13,14 +13,14 @@ import ProfileScreen from '../screens/profile/ProfileScreen';
 
 const Tab = createBottomTabNavigator();
 
-// Icons are 21px, but the touch area is the full bar width.
+// 21px icons, tap target is the full bar width
 const TabIcon = ({ name, focused }: { name: string; focused: boolean }) => (
   <View style={styles.tabIcon}>
     <Ionicons name={name} size={21} color={focused ? BRAND.ink : BRAND.muted} />
   </View>
 );
 
-// These live outside the navigator, so the bar does not rebuild them.
+// built once outside so the tab bar doesn't recreate them
 const homeIcon = ({ focused }: { focused: boolean }) => (
   <TabIcon name={focused ? 'home' : 'home-outline'} focused={focused} />
 );
@@ -49,7 +49,7 @@ const PROFILE_OPTIONS = { tabBarIcon: profileIcon };
 const TabNavigator = () => {
   const insets = useSafeAreaInsets();
 
-  // Short bar: 44px of icons plus a thin strip over the home indicator.
+  // short bar: 44px of icons plus a thin strip over the home indicator
   const barHeight = 44 + Math.max(insets.bottom - 12, 0);
 
   const screenOptions = useMemo(
@@ -69,7 +69,9 @@ const TabNavigator = () => {
   );
 
   return (
-    <Tab.Navigator screenOptions={screenOptions}>
+    // history: Android back returns to the tab you came from instead of
+    // closing the app; it only exits once the whole tab history is unwound
+    <Tab.Navigator screenOptions={screenOptions} backBehavior="history">
       <Tab.Screen name="Home" component={HomeScreen} options={HOME_OPTIONS} />
       <Tab.Screen name="Cart" component={CartScreen} options={CART_OPTIONS} />
       <Tab.Screen
@@ -97,9 +99,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    // Static frosted fill. The old BlurView re-sampled the list behind the
-    // bar, so every data load (skeleton -> products, images popping in)
-    // flashed the whole navbar.
+    // static frosted fill; the old BlurView re-sampled the list behind
+    // the bar, so every data load flashed the whole navbar
     backgroundColor: 'rgba(255,255,255,0.92)',
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: BRAND.border,

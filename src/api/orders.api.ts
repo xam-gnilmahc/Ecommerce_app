@@ -37,9 +37,8 @@ const createUniqueTrackingCode = async (): Promise<string> => {
 };
 
 /**
- * Order already saved for this Stripe payment, if any. Used so a retry after a
- * dropped response never writes a second order for money that was captured.
- * Returns null when the lookup itself fails: saving must not depend on it.
+ * Existing order for this Stripe payment, so a retry after a dropped response
+ * never saves a second one. Null if the lookup fails; saving must not depend on it.
  */
 const findOrderIdByPayment = async (
   transactionId: string,
@@ -162,8 +161,8 @@ export const ordersApi = {
     const newOrder = created?.[0];
     if (!newOrder) throw new Error('Could not create the order');
 
-    // The payment log is written first: it anchors this Stripe payment to the
-    // order, so a retry after a partial failure finds this order again.
+    // Payment log goes in first: it links this Stripe payment to the order,
+    // so a retry after a partial failure finds this order again.
     await apiClient.post(PAYMENT_LOG_PATH, {
       order_id: newOrder.id,
       stripe_payment_id: stripeData.transactionId,

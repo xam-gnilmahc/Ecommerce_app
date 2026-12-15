@@ -19,6 +19,7 @@ export const queryKeys = {
     byIds: (ids: number[]) => ['products', 'byIds', ids] as const,
     detail: (id: number) => ['products', 'detail', id] as const,
     stock: (id: number) => ['products', 'stock', id] as const,
+    stockMany: (ids: number[]) => ['products', 'stockMany', ids] as const,
     filterOptions: ['products', 'filterOptions'] as const,
     search: (term: string) => ['products', 'search', term] as const,
   },

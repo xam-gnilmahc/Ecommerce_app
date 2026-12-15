@@ -6,7 +6,7 @@ import {
   ExpressPaymentError,
 } from './types';
 
-/** Shape of the PaymentIntent we read after Stripe confirms the payment. */
+/** PaymentIntent shape we read after Stripe confirms the payment */
 type ConfirmedIntent = {
   id: string;
   status: string;
@@ -24,7 +24,7 @@ type ConfirmedIntent = {
   } | null;
 };
 
-/** How long the store may take to hand back a PaymentIntent before we give up. */
+/** how long we wait for the store to hand back a PaymentIntent */
 const PREPARE_TIMEOUT_MS = 20_000;
 
 const withTimeout = <T>(
@@ -47,16 +47,15 @@ const withTimeout = <T>(
   });
 
 /**
- * Ask the store's edge function for a PaymentIntent client secret.
- * This is the same endpoint the web store calls, so both apps charge through
- * one Stripe account. No money moves until the wallet sheet is confirmed.
- * A hung request must not leave the pay button stuck on "preparing": the call
- * is bounded so the customer always gets an error and a retry.
+ * Ask the store's edge function for a PaymentIntent client secret (same
+ * endpoint the web store uses, so both charge through one Stripe account).
+ * No money moves until the sheet is confirmed. The timeout keeps the pay
+ * button from hanging on "preparing" forever.
  */
 export const startExpressPayment = async (params: {
   amountCents: number;
   shippingMethod: string;
-  /** Optional. The wallet is often unknown before the sheet opens. */
+  /** optional; the wallet is often unknown until the sheet opens */
   wallet?: ExpressWallet;
 }): Promise<string> => {
   const intent = await withTimeout(
@@ -80,10 +79,9 @@ export const startExpressPayment = async (params: {
 };
 
 /**
- * Turn a confirmed PaymentIntent into the details the order needs.
- * The customer details are always text, never null or undefined: a missing
- * value becomes an empty text, and a missing address becomes the fallback
- * address. The fallback is temporary, so a real form can replace it later.
+ * Turn a confirmed PaymentIntent into the details the order needs. Every
+ * field is text, never null: missing values become '' and a missing address
+ * uses the fallback (temporary, replaceable by a real form later).
  */
 export const toExpressAuthorization = (
   paymentIntent: ConfirmedIntent,
@@ -111,11 +109,10 @@ export const toExpressAuthorization = (
 };
 
 /**
- * Check that the money was really captured.
- * A sheet can close without an error while the intent still needs an action,
- * so the status is checked before the order is written.
- * Stripe reports the status in lower case ("succeeded"), so the comparison
- * ignores case: an exact match on "Succeeded" rejected every paid order.
+ * Check the money was captured before writing the order; the sheet can close
+ * without an error while the intent still needs action. Stripe reports the
+ * status lowercase ("succeeded"), so compare ignoring case: an exact match on
+ * "Succeeded" rejected every paid order.
  */
 export const assertPaid = (paymentIntent: ConfirmedIntent): void => {
   const status = (paymentIntent.status ?? '').trim().toLowerCase();

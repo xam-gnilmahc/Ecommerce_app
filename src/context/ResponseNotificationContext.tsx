@@ -58,8 +58,8 @@ export const ResponseNotificationProvider = ({
 
   const showResponse = useCallback(
     (message: string, type: NotificationType = 'success') => {
-      // While offline, the OfflineBanner already tells the user. Suppress error
-      // toasts so they do not stack on top of the banner.
+      // Offline, the OfflineBanner already tells the user; suppress error
+      // toasts that would stack on it.
       if (type === 'error' && offline) return;
       if (message && message.toLowerCase().includes('no internet connection'))
         return;
@@ -69,9 +69,8 @@ export const ResponseNotificationProvider = ({
     [offline],
   );
 
-  // A new object here on every render used to re-render every consumer
-  // (Login, Cart, Orders, ProductDetail, Checkout...) on each toast or
-  // NetInfo event. Memoizing keeps the value stable between those renders.
+  // A new object here each render re-rendered every consumer (Login, Cart,
+  // Orders...) on each toast or NetInfo event. Memo keeps it stable.
   const value = useMemo(() => ({ showResponse }), [showResponse]);
 
   const isSuccess = notification?.type === 'success';

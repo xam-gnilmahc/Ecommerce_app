@@ -110,6 +110,25 @@ export const productsApi = {
     return Number(rows[0].stock_quantity ?? 0);
   },
 
+  // one request for a whole list; a product with no inventory row counts
+  // as 0, same rule as the single stock() above
+  stocksByIds: async (ids: number[]): Promise<Record<number, number>> => {
+    if (!ids.length) return {};
+    const rows = await apiClient.get<
+      { product_id: number; stock_quantity: number | string | null }[]
+    >('/rest/v1/inventory', {
+      query: {
+        select: 'product_id,stock_quantity',
+        product_id: `in.(${ids.join(',')})`,
+      },
+    });
+    const map: Record<number, number> = {};
+    rows.forEach(row => {
+      map[row.product_id] = Number(row.stock_quantity ?? 0);
+    });
+    return map;
+  },
+
   search: async (query: string, limit = 40) => {
     const raw = query.trim();
     if (!raw) return [];
