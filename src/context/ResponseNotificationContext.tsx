@@ -5,6 +5,7 @@ import React, {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
 } from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import {
@@ -45,6 +46,17 @@ export const ResponseNotificationProvider = ({
 }) => {
   const [notification, setNotification] = useState<Notification | null>(null);
   const [offline, setOffline] = useState(false);
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearHideTimer = useCallback(() => {
+    if (hideTimer.current) {
+      clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  }, []);
+
+  // stop the pending timer when the provider unmounts
+  useEffect(() => clearHideTimer, [clearHideTimer]);
 
   useEffect(() => {
     const unsubscribe = NetInfo.addEventListener(state => {
@@ -63,11 +75,21 @@ export const ResponseNotificationProvider = ({
       if (type === 'error' && offline) return;
       if (message && message.toLowerCase().includes('no internet connection'))
         return;
+      // a new message replaces the old one, so its old timer must be cleared
+      clearHideTimer();
       setNotification({ message, type });
-      setTimeout(() => setNotification(null), 3500);
+      hideTimer.current = setTimeout(() => {
+        setNotification(null);
+        hideTimer.current = null;
+      }, 2000);
     },
-    [offline],
+    [offline, clearHideTimer],
   );
+
+  const dismiss = useCallback(() => {
+    clearHideTimer();
+    setNotification(null);
+  }, [clearHideTimer]);
 
   // A new object here each render re-rendered every consumer (Login, Cart,
   // Orders...) on each toast or NetInfo event. Memo keeps it stable.
@@ -105,7 +127,7 @@ export const ResponseNotificationProvider = ({
             <Text style={styles.toastText}>{notification.message}</Text>
 
             <TouchableOpacity
-              onPress={() => setNotification(null)}
+              onPress={dismiss}
               style={styles.closeButton}
               accessibilityLabel="Close message"
             >

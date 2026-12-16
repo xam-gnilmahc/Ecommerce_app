@@ -54,6 +54,28 @@ export const useBrandProducts = (brand: string, enabled = true) =>
       lastPage.length < PRODUCTS_PAGE_SIZE ? undefined : pages.length,
   });
 
+// home fallback list: one brand limited to one category
+export const useBrandCategoryProducts = (
+  brand: string,
+  category: string,
+  enabled = true,
+) =>
+  useInfiniteQuery({
+    queryKey: queryKeys.products.brandCategory(brand, category),
+    enabled,
+    staleTime: PRODUCT_STALE_TIME,
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) =>
+      productsApi.listBrandCategory(
+        brand,
+        category,
+        pageParam * PRODUCTS_PAGE_SIZE,
+        PRODUCTS_PAGE_SIZE,
+      ),
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length < PRODUCTS_PAGE_SIZE ? undefined : pages.length,
+  });
+
 export const useProductsByIds = (ids: number[], enabled = true) =>
   useQuery({
     queryKey: queryKeys.products.byIds(ids),

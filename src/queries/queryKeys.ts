@@ -14,6 +14,8 @@ export const queryKeys = {
   products: {
     all: ['products'] as const,
     brand: (brand: string) => ['products', 'brand', brand] as const,
+    brandCategory: (brand: string, category: string) =>
+      ['products', 'brandCategory', brand, category] as const,
     filtered: (filters: ProductFilterKey) =>
       [
         'products',
@@ -44,5 +46,6 @@ export const queryKeys = {
   notifications: {
     all: ['notifications'] as const,
     list: (userId: string) => ['notifications', userId] as const,
+    unread: (userId: string) => ['notifications', userId, 'unread'] as const,
   },
 };

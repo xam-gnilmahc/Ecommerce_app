@@ -107,28 +107,33 @@ const ProfileScreen = () => {
         ]}
       >
         <View style={styles.card}>
-          <TouchableOpacity
-            style={styles.avatar}
-            onPress={pickPhoto}
-            disabled={uploading}
-            accessibilityRole="button"
-            accessibilityLabel="Change profile picture"
-            accessibilityState={{ disabled: uploading, busy: uploading }}
-          >
-            {hasPhoto ? (
-              <Image
-                source={{ uri: user!.profile }}
-                style={styles.avatarImage}
-              />
-            ) : (
-              <Text style={styles.avatarText}>{initials}</Text>
-            )}
-            {uploading && (
-              <View style={styles.avatarLoading}>
-                <ActivityIndicator color={BRAND.ink} />
-              </View>
-            )}
-          </TouchableOpacity>
+          <View style={styles.avatarWrap}>
+            <TouchableOpacity
+              style={styles.avatar}
+              onPress={pickPhoto}
+              disabled={uploading}
+              accessibilityRole="button"
+              accessibilityLabel="Change profile picture"
+              accessibilityState={{ disabled: uploading, busy: uploading }}
+            >
+              {hasPhoto ? (
+                <Image
+                  source={{ uri: user!.profile }}
+                  style={styles.avatarImage}
+                />
+              ) : (
+                <Text style={styles.avatarText}>{initials}</Text>
+              )}
+              {uploading && (
+                <View style={styles.avatarLoading}>
+                  <ActivityIndicator color={BRAND.ink} />
+                </View>
+              )}
+            </TouchableOpacity>
+            <View style={styles.editBadge} pointerEvents="none">
+              <Ionicons name="pencil" size={11} color={BRAND.onDark} />
+            </View>
+          </View>
 
           <Text style={styles.name} numberOfLines={1}>
             {user?.name?.trim() || 'Member'}
@@ -208,16 +213,32 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     alignItems: 'center',
   },
+  avatarWrap: {
+    position: 'relative',
+  },
   avatar: {
     width: 84,
     height: 84,
     borderRadius: 42,
     backgroundColor: BRAND.surface,
-    borderWidth: 1,
+    borderWidth: 1.5,
     borderColor: BRAND.border,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+  },
+  editBadge: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: BRAND.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: BRAND.background,
   },
   avatarImage: { width: '100%', height: '100%' },
   avatarLoading: {

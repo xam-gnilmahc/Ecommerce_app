@@ -18,7 +18,12 @@ import {
 import { ResponseNotificationContext } from '../../context/ResponseNotificationContext';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { CartRowSkeleton } from '../../components/common/Skeletons';
-import { EmptyState, FadeInRow, ScreenWrapper } from '../../components/common';
+import {
+  EmptyState,
+  FadeInRow,
+  ScreenHeader,
+  ScreenWrapper,
+} from '../../components/common';
 import { CartItemRow } from '../../components/domain';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { useRefreshOnFocus } from '../../hooks/useRefreshOnFocus';
@@ -107,14 +112,10 @@ const CartScreen = () => {
 
   return (
     <ScreenWrapper>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Bag</Text>
-        {totalItems > 0 && (
-          <View style={styles.countBadge}>
-            <Text style={styles.countText}>{totalItems}</Text>
-          </View>
-        )}
-      </View>
+      <ScreenHeader
+        title="Bag"
+        count={totalItems > 0 ? totalItems : undefined}
+      />
 
       {loading ? (
         <View style={styles.list}>
@@ -191,36 +192,6 @@ const CartScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  header: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BRAND.border,
-  },
-  headerTitle: {
-    fontFamily: FONT, fontSize: BRAND_TEXT.md,
-    fontWeight: '400',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: BRAND.ink,
-  },
-  countBadge: {
-    marginLeft: 8,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: BRAND.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   list: {
     width: '100%',
     maxWidth: 640,

@@ -22,19 +22,21 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import ProductCard from '../../components/domain/ProductCard';
 import { ProductCardSkeleton } from '../../components/common/Skeletons';
 import {
-  useBrandProducts,
+  useBrandCategoryProducts,
   useFilterOptions,
   useFilteredProducts,
   useProductsByIds,
   useRecentlyViewedIds,
 } from '../../queries/useHomeQueries';
 import { queryKeys } from '../../queries/queryKeys';
+import { useUnreadCount } from '../../queries/useNotificationQueries';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { SectionHeader, FadeInRow } from '../../components/common';
 import { pluralizeItems } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
 
-const FALLBACK_BRAND = 'Apple';
+const FALLBACK_BRAND = 'Google';
+const FALLBACK_CATEGORY = 'Earbuds';
 const EMPTY_FILTERS = { categories: [], brands: [] };
 
 // kept outside so the list doesn't recreate it each render
@@ -77,8 +79,9 @@ const Home = () => {
 
   const filteredQuery = useFilteredProducts(filters, hasFilters);
   const recentProductsQuery = useProductsByIds(recentIds, showRecent);
-  const brandQuery = useBrandProducts(
+  const brandQuery = useBrandCategoryProducts(
     FALLBACK_BRAND,
+    FALLBACK_CATEGORY,
     !hasFilters && !showRecent && !recentQuery.isPending,
   );
 
@@ -190,6 +193,9 @@ const Home = () => {
     setFilterOpen(false);
   };
 
+  const unreadQuery = useUnreadCount();
+  const unreadCount = unreadQuery.data ?? 0;
+
   const HomeHeader = (
     <View style={styles.header}>
       <Image
@@ -203,9 +209,20 @@ const Home = () => {
           onPress={() => navigation.navigate('History')}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           accessibilityRole="button"
-          accessibilityLabel="Notifications"
+          accessibilityLabel={
+            unreadCount > 0
+              ? `Notifications, ${unreadCount} unread`
+              : 'Notifications'
+          }
         >
           <Ionicons name="notifications-outline" size={22} color={BRAND.ink} />
+          {unreadCount > 0 && (
+            <View style={styles.badge} pointerEvents="none">
+              <Text style={styles.badgeText}>
+                {unreadCount > 9 ? '9+' : unreadCount}
+              </Text>
+            </View>
+          )}
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.avatarBtn}
@@ -468,11 +485,10 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 0,
-    paddingBottom: 6,
+    paddingBottom: 4,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: 'red',
   },
   // logo, nearly square so both sides are set
   logo: { width: 44, height: 34 },
@@ -495,7 +511,28 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     backgroundColor: BRAND.ink,
   },
-  // flat round button on the left, at the middle height of the screen; no shadow
+  // unread count on the bell: small pill in the corner of the icon box
+  badge: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    backgroundColor: BRAND.danger,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1.5,
+    borderColor: BRAND.background,
+  },
+  badgeText: {
+    fontFamily: FONT,
+    fontSize: 9,
+    fontWeight: '700',
+    color: BRAND.onDark,
+  },
+  // floating filter button: solid white, no glassy transparency
   filterFab: {
     position: 'absolute',
     left: 12,
@@ -505,9 +542,16 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
+    backgroundColor: BRAND.background,
     borderWidth: 1,
+    borderColor: BRAND.border,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
   },
   // profile shortcut in the header: round, 36px box
   avatarBtn: {
@@ -515,16 +559,18 @@ const styles = StyleSheet.create({
     height: 36,
     borderRadius: 18,
     marginLeft: 4,
-    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
+    backgroundColor: BRAND.surface,
+    borderWidth: 1.5,
+    borderColor: BRAND.border,
   },
   avatarImage: { width: '100%', height: '100%' },
   avatarText: {
     fontFamily: FONT,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
     color: BRAND.ink,
   },
 

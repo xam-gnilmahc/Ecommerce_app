@@ -40,6 +40,25 @@ export const productsApi = {
       },
     }),
 
+  // home fallback: one brand narrowed to one category (Google earbuds)
+  listBrandCategory: (
+    brand: string,
+    category: string,
+    from = 0,
+    limit = PRODUCTS_PAGE_SIZE,
+  ) =>
+    apiClient.get<Product[]>(PRODUCT_PATH, {
+      query: {
+        select: '*',
+        is_active: 'eq.true',
+        brand: inList([brand]),
+        category: inList([category]),
+        order: 'id.asc',
+        limit,
+        offset: from,
+      },
+    }),
+
   listByIds: async (ids: number[]) => {
     if (!ids.length) return [];
     const rows = await apiClient.get<Product[]>(PRODUCT_PATH, {

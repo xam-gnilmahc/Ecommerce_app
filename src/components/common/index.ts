@@ -2,6 +2,7 @@ export { AppButton } from './AppButton';
 export { AppHeader } from './AppHeader';
 export { EmptyState } from './EmptyState';
 export { ScreenWrapper } from './ScreenWrapper';
+export { ScreenHeader } from './ScreenHeader';
 export { SectionHeader } from './SectionHeader';
 export { AuthScreen, AuthField, AuthSubmitArrow, authStyles } from './AuthScreen';
 export { default as OfflineBanner } from './OfflineBanner';

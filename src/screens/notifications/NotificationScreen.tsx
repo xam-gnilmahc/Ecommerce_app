@@ -10,9 +10,12 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useBottomTabBarHeight } from '@react-navigation/bottom-tabs';
-import { useNotifications } from '../../queries/useNotificationQueries';
+import {
+  useNotifications,
+  useMarkAllRead,
+} from '../../queries/useNotificationQueries';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import RenderHtml from 'react-native-render-html';
 import Ionicons from 'react-native-vector-icons/Ionicons';
@@ -27,6 +30,7 @@ type NotificationItem = {
   order_id: number;
   type: number;
   created_at: string;
+  read?: boolean;
 };
 
 const formatStamp = (d: string) =>
@@ -67,7 +71,7 @@ const AnimatedNotification = React.memo(
   }) => {
     const navigation = useNavigation<any>();
 
-    const unread = isSameDay(item.created_at);
+    const unread = !item.read;
     // rows tied to an order open it; the rest aren't tappable
     const canOpenOrder = item.order_id > 0;
 
@@ -130,6 +134,15 @@ const NotificationScreen = () => {
   );
   const loading = isPending && !data;
   const loadingMore = isFetchingNextPage;
+
+  // opening the list counts as reading: clear every unread row so the
+  // Home badge and the dots reset together
+  const { mutate: markRead } = useMarkAllRead();
+  useFocusEffect(
+    React.useCallback(() => {
+      markRead();
+    }, [markRead]),
+  );
 
   // pull down on the list to get the newest notifications
   const { refreshing, onRefresh } = usePullToRefresh(refetch);
