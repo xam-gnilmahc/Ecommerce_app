@@ -8,16 +8,11 @@ import {
   FlatList,
   ScrollView,
   RefreshControl,
-  Modal,
-  Pressable,
 } from 'react-native';
-import {
-  SafeAreaView,
-  useSafeAreaInsets,
-} from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
-import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import ProductCard from '../../components/domain/ProductCard';
 import { ProductCardSkeleton } from '../../components/common/Skeletons';
@@ -31,7 +26,7 @@ import {
 import { queryKeys } from '../../queries/queryKeys';
 import { useUnreadCount } from '../../queries/useNotificationQueries';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
-import { SectionHeader, FadeInRow } from '../../components/common';
+import { SectionHeader, FadeInRow, BottomSheet } from '../../components/common';
 import { pluralizeItems } from '../../utils/format';
 import { useAuth } from '../../context/AuthContext';
 
@@ -58,7 +53,6 @@ const Home = () => {
 
   const hasFilters = filters.categories.length > 0 || filters.brands.length > 0;
   const selectedCount = draft.categories.length + draft.brands.length;
-  const insets = useSafeAreaInsets();
 
   const optionsQuery = useFilterOptions();
   const options = useMemo(
@@ -103,13 +97,18 @@ const Home = () => {
     return (brandQuery.data?.pages ?? []).flat();
   }, [mode, filteredQuery.data, recentProductsQuery.data, brandQuery.data]);
 
+  const activeQuery =
+    mode === 'filter'
+      ? filteredQuery
+      : mode === 'recent'
+      ? recentProductsQuery
+      : brandQuery;
+  const productError = activeQuery.isError;
+  // a failed load must not read as an empty list; retrying shows the skeleton again
   const productLoading =
     deciding ||
-    (mode === 'filter'
-      ? filteredQuery.isPending
-      : mode === 'recent'
-      ? recentProductsQuery.isPending
-      : brandQuery.isPending);
+    activeQuery.isPending ||
+    (productError && activeQuery.isFetching);
 
   const loadingMore = brandQuery.isFetchingNextPage;
 
@@ -311,6 +310,34 @@ const Home = () => {
             <ProductCardSkeleton key={key} />
           ))}
         </ScrollView>
+      ) : productError ? (
+        <ScrollView
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+          }
+        >
+          <View style={styles.empty}>
+            <Ionicons
+              name="cloud-offline-outline"
+              size={36}
+              color={BRAND.muted}
+            />
+            <Text style={styles.emptyText}>Couldn't load products.</Text>
+            <Text style={styles.emptyHint}>
+              Check your connection and try again.
+            </Text>
+            <TouchableOpacity
+              onPress={refreshHome}
+              style={styles.emptyBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Retry loading products"
+            >
+              <Text style={styles.emptyBtnText}>Try again</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
       ) : (
         <FlatList
           data={products}
@@ -363,116 +390,61 @@ const Home = () => {
         {hasFilters && <View pointerEvents="none" style={styles.filterDot} />}
       </TouchableOpacity>
 
-      <Modal
+      <BottomSheet
         visible={filterOpen}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setFilterOpen(false)}
+        onClose={() => setFilterOpen(false)}
+        title="Filter"
+        subtitle={
+          selectedCount > 0
+            ? `${selectedCount} ${
+                selectedCount === 1 ? 'filter' : 'filters'
+              } selected`
+            : 'Browse by category and brand'
+        }
+        closeLabel="Close filters"
+        onClear={resetDraft}
+        clearDisabled={selectedCount === 0}
+        onApply={applyFilters}
+        applyLabel={selectedCount > 0 ? `Apply (${selectedCount})` : 'Apply'}
       >
-        <Pressable
-          style={styles.backdrop}
-          onPress={() => setFilterOpen(false)}
-        />
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]}>
-          <View style={styles.grabber} />
-          <View style={styles.sheetHeader}>
-            <View style={styles.sheetHeaderText}>
-              <Text style={styles.sheetTitle}>Filter</Text>
-              <Text style={styles.sheetSubtitle}>
-                {selectedCount > 0
-                  ? `${selectedCount} ${
-                      selectedCount === 1 ? 'filter' : 'filters'
-                    } selected`
-                  : 'Browse by category and brand'}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.closeBtn}
-              onPress={() => setFilterOpen(false)}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              accessibilityRole="button"
-              accessibilityLabel="Close filters"
-            >
-              <Ionicons name="close" size={18} color={BRAND.ink} />
-            </TouchableOpacity>
-          </View>
-
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.sheetBody}
-          >
-            <View style={styles.groupBlock}>
-              <View style={styles.groupHeader}>
-                <Text style={styles.groupTitle}>Category</Text>
-                {draft.categories.length > 0 && (
-                  <View style={styles.groupBadge}>
-                    <Text style={styles.groupBadgeText}>
-                      {draft.categories.length}
-                    </Text>
-                  </View>
-                )}
-              </View>
-              {options.categories.length > 0 ? (
-                renderChips('categories', options.categories)
-              ) : (
-                <Text style={styles.groupEmpty}>No categories yet.</Text>
-              )}
-            </View>
-
-            <View style={styles.groupBlock}>
-              <View style={styles.groupHeader}>
-                <Text style={styles.groupTitle}>Brand</Text>
-                {draft.brands.length > 0 && (
-                  <View style={styles.groupBadge}>
-                    <Text style={styles.groupBadgeText}>
-                      {draft.brands.length}
-                    </Text>
-                  </View>
-                )}
-              </View>
-              {availableBrands.length > 0 ? (
-                renderChips('brands', availableBrands)
-              ) : (
-                <Text style={styles.groupEmpty}>
-                  No brands for this category.
+        <View style={styles.groupBlock}>
+          <View style={styles.groupHeader}>
+            <Text style={styles.groupTitle}>Category</Text>
+            {draft.categories.length > 0 && (
+              <View style={styles.groupBadge}>
+                <Text style={styles.groupBadgeText}>
+                  {draft.categories.length}
                 </Text>
-              )}
-            </View>
-          </ScrollView>
-
-          <View style={styles.sheetFooter}>
-            <TouchableOpacity
-              style={[
-                styles.clearBtn,
-                selectedCount === 0 && styles.clearBtnDisabled,
-              ]}
-              onPress={resetDraft}
-              disabled={selectedCount === 0}
-              accessibilityRole="button"
-              accessibilityLabel="Clear selected filters"
-            >
-              <Text
-                style={[
-                  styles.clearText,
-                  selectedCount === 0 && styles.clearTextDisabled,
-                ]}
-              >
-                Clear all
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.applyBtn}
-              onPress={applyFilters}
-              accessibilityRole="button"
-              accessibilityLabel="Apply filters"
-            >
-              <Text style={styles.applyText}>
-                {selectedCount > 0 ? `Apply (${selectedCount})` : 'Apply'}
-              </Text>
-            </TouchableOpacity>
+              </View>
+            )}
           </View>
+          {options.categories.length > 0 ? (
+            renderChips('categories', options.categories)
+          ) : (
+            <Text style={styles.groupEmpty}>No categories yet.</Text>
+          )}
         </View>
-      </Modal>
+
+        <View style={styles.groupBlock}>
+          <View style={styles.groupHeader}>
+            <Text style={styles.groupTitle}>Brand</Text>
+            {draft.brands.length > 0 && (
+              <View style={styles.groupBadge}>
+                <Text style={styles.groupBadgeText}>
+                  {draft.brands.length}
+                </Text>
+              </View>
+            )}
+          </View>
+          {availableBrands.length > 0 ? (
+            renderChips('brands', availableBrands)
+          ) : (
+            <Text style={styles.groupEmpty}>
+              No brands for this category.
+            </Text>
+          )}
+        </View>
+      </BottomSheet>
     </SafeAreaView>
   );
 };
@@ -590,6 +562,12 @@ const styles = StyleSheet.create({
     color: BRAND.muted,
     fontFamily: FONT, fontSize: BRAND_TEXT.body,
   },
+  emptyHint: {
+    marginTop: 6,
+    color: BRAND.muted,
+    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
+    textAlign: 'center',
+  },
   emptyBtn: { marginTop: 16, paddingVertical: 8, paddingHorizontal: 16 },
   emptyBtnText: {
     fontFamily: FONT, fontSize: BRAND_TEXT.sm,
@@ -602,99 +580,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     paddingHorizontal: 20,
   },
-  downloadCard: {
-    marginTop: 20,
-    borderWidth: 1,
-    borderColor: BRAND.border,
-    padding: 18,
-  },
-  downloadTop: { flexDirection: 'row', alignItems: 'flex-start' },
-  downloadIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: BRAND.ink,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 12,
-  },
-  downloadTitle: {
-    color: BRAND.ink,
-    fontFamily: FONT, fontSize: BRAND_TEXT.body,
-    marginBottom: 3,
-  },
-  downloadText: {
-    color: BRAND.muted,
-    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
-    lineHeight: 19,
-  },
-  storeRow: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  storeBtn: {
-    flex: 1,
-    height: 40,
-    borderWidth: 1,
-    borderColor: BRAND.border,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  storeText: {
-    color: BRAND.ink,
-    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
-    marginLeft: 6,
-  },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.32)',
-  },
-  sheet: {
-    backgroundColor: BRAND.background,
-    maxHeight: '76%',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    overflow: 'hidden',
-    ...SHADOWS.sheet,
-  },
-  grabber: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: BRAND.border,
-    alignSelf: 'center',
-    marginBottom: 14,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BRAND.border,
-  },
-  sheetHeaderText: { flex: 1, paddingRight: 12 },
-  sheetTitle: {
-    fontFamily: FONT, fontSize: BRAND_TEXT.md,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: BRAND.ink,
-  },
-  sheetSubtitle: {
-    marginTop: 4,
-    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
-    color: BRAND.muted,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BRAND.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetBody: { paddingTop: 18, paddingBottom: 4 },
   groupBlock: { marginBottom: 22 },
   groupHeader: {
     flexDirection: 'row',
@@ -733,41 +618,6 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: BRAND.ink, borderColor: BRAND.ink },
   chipText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.inkSoft },
   chipTextActive: { color: '#FFFFFF' },
-  sheetFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: BRAND.border,
-    gap: 10,
-  },
-  clearBtn: {
-    height: 48,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: BRAND.border,
-    borderRadius: 999,
-  },
-  clearBtnDisabled: { opacity: 0.5 },
-  clearText: { fontFamily: FONT, fontSize: BRAND_TEXT.sm, color: BRAND.ink },
-  clearTextDisabled: { color: BRAND.muted },
-  applyBtn: {
-    flex: 1,
-    height: 48,
-    backgroundColor: BRAND.ink,
-    borderRadius: 999,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  applyText: {
-    color: '#FFFFFF',
-    fontFamily: FONT, fontSize: BRAND_TEXT.sm,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-  },
 });
 
 export default Home;

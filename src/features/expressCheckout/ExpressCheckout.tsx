@@ -126,6 +126,8 @@ const ExpressCheckout = ({
         const { error } = await initPaymentSheet({
           merchantDisplayName: EXPRESS_MERCHANT_NAME,
           paymentIntentClientSecret: secret,
+          // iOS needs this so bank redirects can come back to the app
+          returnURL: 'myecommerceapp://stripe-redirect',
           // prefill the buyer email so Link can look up their account
           ...(email ? { defaultBillingDetails: { email } } : {}),
           link: { display: LinkDisplay.AUTOMATIC },

@@ -21,7 +21,7 @@ import RenderHtml from 'react-native-render-html';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { NotificationSkeleton } from '../../components/common/Skeletons';
-import { EmptyState, FadeInRow } from '../../components/common';
+import { EmptyState, FadeInRow, ScreenHeader } from '../../components/common';
 import { formatDate, formatTime, isSameDay } from '../../utils/format';
 
 type NotificationItem = {
@@ -177,14 +177,14 @@ const NotificationScreen = () => {
 
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Notifications</Text>
-        {!loading && notifications.length > 0 && (
-          <View style={styles.countBadge}>
-            <Text style={styles.countText}>{notifications.length}</Text>
-          </View>
-        )}
-      </View>
+      <ScreenHeader
+        title="Notifications"
+        count={
+          !loading && notifications.length > 0
+            ? notifications.length
+            : undefined
+        }
+      />
 
       {loading && notifications.length === 0 ? (
         <View style={styles.skeletonWrap}>
@@ -241,36 +241,6 @@ export default NotificationScreen;
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: BRAND.background },
-  header: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BRAND.border,
-  },
-  headerTitle: {
-    fontFamily: FONT, fontSize: BRAND_TEXT.md,
-    fontWeight: '400',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: BRAND.ink,
-  },
-  countBadge: {
-    marginLeft: 8,
-    minWidth: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: BRAND.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
-  countText: { fontFamily: FONT, fontSize: 12, color: BRAND.ink },
   skeletonWrap: {
     width: '100%',
     maxWidth: 640,

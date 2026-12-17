@@ -1,6 +1,7 @@
 import { apiClient } from './apiClient';
 import { cartApi } from './cart.api';
 import { sendOrderEmail } from '../services/emailService';
+import { sendOrderEvent, sendOrderPush } from '../services/pushService';
 import { CartItem } from '../types/cart';
 import { OrderData, StripeData } from '../types/order';
 import { User } from '../types/auth';
@@ -187,15 +188,22 @@ export const ordersApi = {
       deliveryDate.toISOString(),
     ).catch(() => {});
 
+    const title = 'Order Confirmation';
+    const orderMessage = `Thank you for your order! We've received your order and it's being processed. You'll get a shipping confirmation when your items are on the way.`;
+
     await apiClient
       .post('/rest/v1/notifications', {
         user_id: user.id,
         order_id: newOrder.id,
-        message: `Thank you for your order! We've received your order and it's being processed. You'll get a shipping confirmation when your items are on the way.`,
+        message: orderMessage,
         read: false,
         type: 0,
       })
       .catch(() => {});
+
+    // push and channel event are best effort, like the email; never block the saved order
+    sendOrderPush(user.id, newOrder.id, orderMessage, 0).catch(() => {});
+    sendOrderEvent(user.id, newOrder.id, title, orderMessage, 0).catch(() => {});
 
     await cartApi.clear(user.id).catch(() => {});
 

@@ -85,3 +85,4 @@ tests/
 bundle/
 *.log
 freebuff/
+supabase/

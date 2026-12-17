@@ -12,6 +12,7 @@ import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import { useNavigation } from '@react-navigation/native';
 import { fitSize, useNaturalSize } from '../../utils/imageSize';
 import { getImageUrl } from '../../utils/imageUrl';
+import { formatCurrency } from '../../utils/format';
 import { PriceTag } from './PriceTag';
 
 type ProductCardProps = {
@@ -46,11 +47,22 @@ const ProductCard = React.memo(function ProductCard({
     ? fitSize(natural.w, natural.h, frameWidth, frameHeight)
     : null;
 
+  const a11yLabel = [
+    name,
+    amount !== undefined ? formatCurrency(amount) : '',
+    rating !== undefined ? `rated ${Number(rating).toFixed(1)}` : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+
   return (
     <TouchableOpacity
       activeOpacity={0.9}
       onPress={() => navigation.navigate('ProductDetail', { id })}
       style={styles.touchable}
+      accessibilityRole="button"
+      accessibilityLabel={a11yLabel}
+      accessibilityHint="Opens product details"
     >
       <View style={[styles.imageWrapper, { height: frameHeight }]}>
         {imageUri ? (

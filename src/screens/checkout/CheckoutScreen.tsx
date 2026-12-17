@@ -6,12 +6,8 @@ import {
   TouchableOpacity,
   Image,
   StyleSheet,
-  Modal,
   TextInput,
   Alert,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
 } from 'react-native';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
@@ -26,10 +22,11 @@ import {
 } from '../../features/expressCheckout';
 import { getImageUrl } from '../../utils/imageUrl';
 import { formatCurrency, pluralizeItems } from '../../utils/format';
-import { BRAND, BRAND_TEXT, SHADOWS, FONT } from '../../theme';
+import { BRAND, BRAND_TEXT, FONT } from '../../theme';
 import {
   AppButton,
   AppHeader,
+  BottomSheet,
   CheckoutSkeleton,
   EmptyState,
   ScreenWrapper,
@@ -639,151 +636,112 @@ const Checkout = () => {
       )}
 
       {/* add/edit address: bottom sheet, same as the Home filter */}
-      <Modal
+      <BottomSheet
         visible={showForm}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowForm(false)}
+        onClose={() => setShowForm(false)}
+        title={editing ? 'Edit address' : 'Add address'}
+        subtitle={
+          editing
+            ? 'Update where this order ships.'
+            : 'Where should we deliver your order?'
+        }
+        keyboardAvoiding
+        bottomInset={Math.max(insets.bottom, 16)}
+        footer={
+          <>
+            <AppButton
+              label="Cancel"
+              variant="secondary"
+              height={44}
+              fullWidth={false}
+              onPress={() => setShowForm(false)}
+              style={styles.sheetCancelBtn}
+            />
+            <AppButton
+              label={savingAddress ? 'Saving…' : 'Save'}
+              height={44}
+              fullWidth={false}
+              onPress={saveForm}
+              loading={savingAddress}
+              disabled={savingAddress}
+              style={styles.sheetSaveBtn}
+            />
+          </>
+        }
       >
-        <KeyboardAvoidingView
-          style={styles.kav}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-          <Pressable
-            style={styles.backdrop}
-            onPress={() => setShowForm(false)}
-          />
-          <View
-            style={[
-              styles.sheet,
-              { paddingBottom: Math.max(insets.bottom, 16) },
-            ]}
-          >
-            <View style={styles.grabber} />
-            <View style={styles.sheetHeader}>
-              <View style={styles.sheetHeaderText}>
-                <Text style={styles.sheetTitle}>
-                  {editing ? 'Edit address' : 'Add address'}
-                </Text>
-                <Text style={styles.sheetSubtitle}>
-                  {editing
-                    ? 'Update where this order ships.'
-                    : 'Where should we deliver your order?'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.closeBtn}
-                onPress={() => setShowForm(false)}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                accessibilityRole="button"
-                accessibilityLabel="Close"
-              >
-                <Ionicons name="close" size={18} color={BRAND.ink} />
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.sheetBody}
-              keyboardShouldPersistTaps="handled"
+        <View style={styles.labelRow}>
+          {LABELS.map(label => (
+            <TouchableOpacity
+              key={label}
+              style={[
+                styles.labelChip,
+                form.label === label && styles.labelChipActive,
+              ]}
+              onPress={() => setForm(f => ({ ...f, label }))}
+              accessibilityRole="button"
+              accessibilityState={{ selected: form.label === label }}
             >
-              <View style={styles.labelRow}>
-                {LABELS.map(label => (
-                  <TouchableOpacity
-                    key={label}
-                    style={[
-                      styles.labelChip,
-                      form.label === label && styles.labelChipActive,
-                    ]}
-                    onPress={() => setForm(f => ({ ...f, label }))}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: form.label === label }}
-                  >
-                    <Text
-                      style={[
-                        styles.labelChipText,
-                        form.label === label && styles.labelChipTextActive,
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
+              <Text
+                style={[
+                  styles.labelChipText,
+                  form.label === label && styles.labelChipTextActive,
+                ]}
+              >
+                {label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-              <TextInput
-                style={styles.input}
-                placeholder="Address line 1 *"
-                placeholderTextColor={BRAND.muted}
-                value={form.address_line1}
-                onChangeText={v => setForm(f => ({ ...f, address_line1: v }))}
-                autoCapitalize="words"
-                autoCorrect={false}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Address line 2"
-                placeholderTextColor={BRAND.muted}
-                value={form.address_line2}
-                onChangeText={v => setForm(f => ({ ...f, address_line2: v }))}
-                autoCapitalize="words"
-                autoCorrect={false}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Country (ISO code, e.g. NP) *"
-                placeholderTextColor={BRAND.muted}
-                value={form.country}
-                onChangeText={v =>
-                  setForm(f => ({ ...f, country: v.toUpperCase() }))
-                }
-                autoCapitalize="characters"
-                autoCorrect={false}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="State (ISO code, e.g. BA) *"
-                placeholderTextColor={BRAND.muted}
-                value={form.state}
-                onChangeText={v => setForm(f => ({ ...f, state: v.toUpperCase() }))}
-                autoCapitalize="characters"
-                autoCorrect={false}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Zip code *"
-                placeholderTextColor={BRAND.muted}
-                value={form.zip_code}
-                onChangeText={v => setForm(f => ({ ...f, zip_code: v }))}
-                autoCapitalize="characters"
-                autoCorrect={false}
-                keyboardType="numbers-and-punctuation"
-              />
-
-            </ScrollView>
-
-            <View style={styles.sheetFooter}>
-              <AppButton
-                label="Cancel"
-                variant="secondary"
-                height={44}
-                fullWidth={false}
-                onPress={() => setShowForm(false)}
-                style={styles.sheetCancelBtn}
-              />
-              <AppButton
-                label={savingAddress ? 'Saving…' : 'Save'}
-                height={44}
-                fullWidth={false}
-                onPress={saveForm}
-                loading={savingAddress}
-                disabled={savingAddress}
-                style={styles.sheetSaveBtn}
-              />
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        <TextInput
+          style={styles.input}
+          placeholder="Address line 1 *"
+          placeholderTextColor={BRAND.muted}
+          value={form.address_line1}
+          onChangeText={v => setForm(f => ({ ...f, address_line1: v }))}
+          autoCapitalize="words"
+          autoCorrect={false}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Address line 2"
+          placeholderTextColor={BRAND.muted}
+          value={form.address_line2}
+          onChangeText={v => setForm(f => ({ ...f, address_line2: v }))}
+          autoCapitalize="words"
+          autoCorrect={false}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Country (ISO code, e.g. NP) *"
+          placeholderTextColor={BRAND.muted}
+          value={form.country}
+          onChangeText={v =>
+            setForm(f => ({ ...f, country: v.toUpperCase() }))
+          }
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="State (ISO code, e.g. BA) *"
+          placeholderTextColor={BRAND.muted}
+          value={form.state}
+          onChangeText={v => setForm(f => ({ ...f, state: v.toUpperCase() }))}
+          autoCapitalize="characters"
+          autoCorrect={false}
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Zip code *"
+          placeholderTextColor={BRAND.muted}
+          value={form.zip_code}
+          onChangeText={v => setForm(f => ({ ...f, zip_code: v }))}
+          autoCapitalize="characters"
+          autoCorrect={false}
+          keyboardType="numbers-and-punctuation"
+        />
+      </BottomSheet>
     </ScreenWrapper>
   );
 };
@@ -1028,59 +986,6 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  kav: { flex: 1 },
-  backdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.32)',
-  },
-  sheet: {
-    backgroundColor: BRAND.background,
-    maxHeight: '76%',
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    overflow: 'hidden',
-    ...SHADOWS.sheet,
-  },
-  grabber: {
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: BRAND.border,
-    alignSelf: 'center',
-    marginBottom: 14,
-  },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    paddingBottom: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BRAND.border,
-  },
-  sheetHeaderText: { flex: 1, paddingRight: 12 },
-  sheetTitle: {
-    fontFamily: FONT, fontSize: BRAND_TEXT.md,
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: BRAND.ink,
-  },
-  sheetSubtitle: {
-    marginTop: 4,
-    fontFamily: FONT, fontSize: BRAND_TEXT.xs,
-    color: BRAND.muted,
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: BRAND.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sheetBody: { paddingTop: 18, paddingBottom: 4 },
   labelRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -1115,15 +1020,6 @@ const styles = StyleSheet.create({
     color: BRAND.ink,
     backgroundColor: BRAND.surface,
     marginBottom: 10,
-  },
-  sheetFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    paddingTop: 14,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: BRAND.border,
-    gap: 10,
   },
   sheetCancelBtn: { paddingHorizontal: 22 },
   sheetSaveBtn: { flex: 1 },

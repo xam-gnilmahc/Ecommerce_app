@@ -26,7 +26,11 @@ export default function SignUp() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const { control, handleSubmit } = useForm({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
     defaultValues: { name: '', email: '', password: '' },
   });
 
@@ -37,14 +41,6 @@ export default function SignUp() {
   }) => {
     const { name, email, password } = data;
     if (loading) return;
-    if (!name || !email || !password) {
-      showResponse('Please fill all fields', 'error');
-      return;
-    }
-    if (password.length < 6) {
-      showResponse('Password must be at least 6 characters', 'error');
-      return;
-    }
 
     setLoading(true);
     try {
@@ -69,7 +65,7 @@ export default function SignUp() {
       <Controller
         control={control}
         name="name"
-        rules={{ required: true }}
+        rules={{ required: 'Enter your name' }}
         render={({ field: { onChange, value } }) => (
           <AuthField
             testID="signup-name"
@@ -82,11 +78,20 @@ export default function SignUp() {
           />
         )}
       />
+      {errors.name ? (
+        <Text style={authStyles.fieldError}>{errors.name.message}</Text>
+      ) : null}
 
       <Controller
         control={control}
         name="email"
-        rules={{ required: true }}
+        rules={{
+          required: 'Enter your email',
+          pattern: {
+            value: /\S+@\S+\.\S+/,
+            message: 'Enter a valid email',
+          },
+        }}
         render={({ field: { onChange, value } }) => (
           <AuthField
             testID="signup-email"
@@ -101,11 +106,20 @@ export default function SignUp() {
           />
         )}
       />
+      {errors.email ? (
+        <Text style={authStyles.fieldError}>{errors.email.message}</Text>
+      ) : null}
 
       <Controller
         control={control}
         name="password"
-        rules={{ required: true }}
+        rules={{
+          required: 'Enter your password',
+          minLength: {
+            value: 6,
+            message: 'Password must be at least 6 characters',
+          },
+        }}
         render={({ field: { onChange, value } }) => (
           <AuthField
             testID="signup-password"
@@ -122,6 +136,7 @@ export default function SignUp() {
                   onPress={() => setShowPassword(!showPassword)}
                   style={authStyles.eyeBtn}
                   testID="signup-password-toggle"
+                  accessibilityRole="button"
                   accessibilityLabel={
                     showPassword ? 'Hide password' : 'Show password'
                   }
@@ -143,12 +158,17 @@ export default function SignUp() {
           />
         )}
       />
+      {errors.password ? (
+        <Text style={authStyles.fieldError}>{errors.password.message}</Text>
+      ) : null}
 
       <Text style={authStyles.switchText}>
         Already have an account?{' '}
         <Text
           style={authStyles.switchLink}
           onPress={() => navigation.navigate('Login')}
+          accessibilityRole="link"
+          accessibilityLabel="Sign in"
         >
           Sign in
         </Text>

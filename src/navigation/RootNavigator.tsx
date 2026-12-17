@@ -9,6 +9,7 @@ import ProductDetailScreen from '../screens/products/ProductDetailScreen';
 import CheckoutScreen from '../screens/checkout/CheckoutScreen';
 import OrderDetailScreen from '../screens/orders/OrderDetailScreen';
 import { RootStackParamList } from '../types/navigation';
+import { navigationRef, flushPendingOrder } from './navigationRef';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -19,7 +20,7 @@ const RootNavigator = () => {
   if (loading) return null;
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={flushPendingOrder}>
       {user ? (
         <Stack.Navigator screenOptions={{ headerShown: false }}>
           <Stack.Screen

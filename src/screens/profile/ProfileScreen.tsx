@@ -15,7 +15,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import { useAuth } from '../../context/AuthContext';
 import { useUpdateProfilePicture } from '../../queries/useProfileQueries';
 import { BRAND, BRAND_TEXT, FONT } from '../../theme';
-import { AppButton, ScreenWrapper } from '../../components/common';
+import { AppButton, ScreenHeader, ScreenWrapper } from '../../components/common';
 
 const getInitials = (name?: string, email?: string): string => {
   const clean = (name || '').trim();
@@ -95,9 +95,7 @@ const ProfileScreen = () => {
 
   return (
     <ScreenWrapper>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Profile</Text>
-      </View>
+      <ScreenHeader title="Profile" />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -180,23 +178,6 @@ const ProfileScreen = () => {
 };
 
 const styles = StyleSheet.create({
-  header: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 6,
-    paddingBottom: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: BRAND.border,
-  },
-  headerTitle: {
-    fontFamily: FONT, fontSize: BRAND_TEXT.md,
-    fontWeight: '400',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
-    color: BRAND.ink,
-  },
   content: {
     width: '100%',
     maxWidth: 640,

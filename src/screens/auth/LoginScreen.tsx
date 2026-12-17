@@ -22,17 +22,17 @@ export default function Login() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
 
-  const { control, handleSubmit } = useForm({
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
     defaultValues: { email: '', password: '' },
   });
 
   const onSubmit = async (data: { email: string; password: string }) => {
     const { email, password } = data;
     if (loading) return;
-    if (!email || !password) {
-      showResponse('Please fill all fields', 'error');
-      return;
-    }
     setLoading(true);
     try {
       const { error } = await login(email, password);
@@ -75,6 +75,9 @@ export default function Login() {
         onPress={loginWithGoogle}
         disabled={googleLoading}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel="Continue with Google"
+        accessibilityState={{ disabled: googleLoading, busy: googleLoading }}
       >
         {googleLoading ? (
           <ActivityIndicator size="small" color="#fff" />
@@ -93,7 +96,13 @@ export default function Login() {
       <Controller
         control={control}
         name="email"
-        rules={{ required: true }}
+        rules={{
+          required: 'Enter your email',
+          pattern: {
+            value: /\S+@\S+\.\S+/,
+            message: 'Enter a valid email',
+          },
+        }}
         render={({ field: { onChange, value } }) => (
           <AuthField
             testID="login-email"
@@ -108,11 +117,14 @@ export default function Login() {
           />
         )}
       />
+      {errors.email ? (
+        <Text style={authStyles.fieldError}>{errors.email.message}</Text>
+      ) : null}
 
       <Controller
         control={control}
         name="password"
-        rules={{ required: true }}
+        rules={{ required: 'Enter your password' }}
         render={({ field: { onChange, value } }) => (
           <AuthField
             testID="login-password"
@@ -129,6 +141,7 @@ export default function Login() {
                   onPress={() => setShowPassword(!showPassword)}
                   style={authStyles.eyeBtn}
                   testID="login-password-toggle"
+                  accessibilityRole="button"
                   accessibilityLabel={
                     showPassword ? 'Hide password' : 'Show password'
                   }
@@ -150,8 +163,17 @@ export default function Login() {
           />
         )}
       />
+      {errors.password ? (
+        <Text style={authStyles.fieldError}>{errors.password.message}</Text>
+      ) : null}
 
-      <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')}>
+      <TouchableOpacity
+        onPress={() => navigation.navigate('ForgotPassword')}
+        hitSlop={{ top: 14, bottom: 14, left: 14, right: 14 }}
+        accessibilityRole="link"
+        accessibilityLabel="Reset your password"
+        testID="login-forgot-password"
+      >
         <Text style={authStyles.link}>Lost your password?</Text>
       </TouchableOpacity>
 
@@ -160,6 +182,8 @@ export default function Login() {
         <Text
           style={authStyles.switchLink}
           onPress={() => navigation.navigate('SignUp')}
+          accessibilityRole="link"
+          accessibilityLabel="Create an account"
         >
           Create an account
         </Text>

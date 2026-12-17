@@ -32,7 +32,7 @@ const Search = () => {
   // instant and typing never fires a request per character
   const [term, setTerm] = useState('');
 
-  const { data, isFetching } = useSearchProducts(term);
+  const { data, isFetching, isError, refetch } = useSearchProducts(term);
   const results = data ?? [];
   const searched = term.length > 0;
   const loading = isFetching;
@@ -142,7 +142,6 @@ const Search = () => {
               returnKeyType="search"
               autoCorrect={false}
               autoCapitalize="none"
-              autoFocus
             />
             {searchText.length > 0 && (
               <TouchableOpacity
@@ -201,6 +200,15 @@ const Search = () => {
               <ProductCardSkeleton key={key} compact />
             ))}
           </View>
+        ) : isError && searched && results.length === 0 ? (
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Search failed"
+            hint="Check your connection and try again."
+            actionLabel="Try again"
+            onAction={() => refetch()}
+            style={styles.empty}
+          />
         ) : (
           <FlatList
             data={results}

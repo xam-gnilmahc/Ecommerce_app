@@ -9,6 +9,7 @@ import { AuthProvider, AuthContext } from './src/context/AuthContext';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { StripeProvider } from '@stripe/stripe-react-native';
 import OfflineBanner from './src/components/common/OfflineBanner';
+import PushNotificationBridge from './src/components/PushNotificationBridge';
 import AnimatedSplashScreen from './src/components/common/AnimatedSplashScreen';
 import { queryClient } from './src/queries/queryClient';
 import setting from './src/config/setting';
@@ -74,6 +75,7 @@ const App = () => {
         >
           <AuthProvider>
             <ResponseNotificationProvider>
+              <PushNotificationBridge />
               <AppContent />
             </ResponseNotificationProvider>
           </AuthProvider>

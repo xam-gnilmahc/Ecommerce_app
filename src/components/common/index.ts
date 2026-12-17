@@ -1,5 +1,6 @@
 export { AppButton } from './AppButton';
 export { AppHeader } from './AppHeader';
+export { BottomSheet } from './BottomSheet';
 export { EmptyState } from './EmptyState';
 export { ScreenWrapper } from './ScreenWrapper';
 export { ScreenHeader } from './ScreenHeader';

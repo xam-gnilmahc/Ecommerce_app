@@ -2,14 +2,49 @@ import UIKit
 import React
 import React_RCTAppDelegate
 import ReactAppDependencyProvider
+import PushNotifications
+import RnPusherBeamsSdk
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
+  let beamsClient = PushNotifications.shared
+
   func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
   ) -> Bool {
+    if let remoteNotification = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
+      var modifiedNotification = remoteNotification
+      modifiedNotification["backgroundMode"] = true
+      NativeEventEmitter.send("message", body: [modifiedNotification])
+    }
     return true
+  }
+
+  func application(
+    _ application: UIApplication,
+    didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+  ) {
+    print("[Push] APNs device token received")
+    beamsClient.registerDeviceToken(deviceToken)
+  }
+
+  func application(
+    _ application: UIApplication,
+    didFailToRegisterForRemoteNotificationsWithError error: Error
+  ) {
+    print("[Push] APNs registration failed: \(error.localizedDescription)")
+  }
+
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    var modifiedNotification = userInfo
+    modifiedNotification["backgroundMode"] = true
+    NativeEventEmitter.send("message", body: [modifiedNotification])
+    completionHandler(.newData)
   }
 }
 

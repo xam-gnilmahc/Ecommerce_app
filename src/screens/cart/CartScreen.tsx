@@ -34,9 +34,10 @@ const CartScreen = () => {
   const navigation = useNavigation<any>();
   const tabBarHeight = useBottomTabBarHeight();
 
-  const { data, isPending, refetch } = useCart();
+  const { data, isPending, isError, isFetching, refetch } = useCart();
   const cartItems = data ?? [];
-  const loading = isPending && !data;
+  // a retry after a failure shows the skeleton again instead of the stale error
+  const loading = (isPending || (isError && isFetching)) && !data;
 
   // rows fade in once, one after the other; the set resets when the shown
   // cart items change
@@ -123,6 +124,19 @@ const CartScreen = () => {
             <CartRowSkeleton key={key} />
           ))}
         </View>
+      ) : isError && !hasItems ? (
+        <ScrollView
+          contentContainerStyle={styles.emptyScroll}
+          refreshControl={refreshControl}
+        >
+          <EmptyState
+            icon="cloud-offline-outline"
+            title="Couldn't load your bag"
+            hint="Check your connection and try again."
+            actionLabel="Try again"
+            onAction={() => refetch()}
+          />
+        </ScrollView>
       ) : !hasItems ? (
         <ScrollView
           contentContainerStyle={styles.emptyScroll}
